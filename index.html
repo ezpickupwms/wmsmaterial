@@ -673,7 +673,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
         <nav id="nav-admin-items" class="space-y-0.5">
           <button onclick="switchTab('users')" data-nav="users" title="User & Akses" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="users" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">User &amp; Akses</span></button>
           <button onclick="switchTab('roles')" data-nav="roles" title="Role & Permission" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="shield-check" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Role &amp; Permission</span></button>
-          <button onclick="switchTab('reports')" data-nav="reports" title="Laporan & Analisa" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="file-bar-chart" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Laporan &amp; Analisa</span></button>
+          <button onclick="switchTab('reports')" data-nav="reports" title="Laporan & Analisa · izin Performance WH" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="file-bar-chart" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Laporan &amp; Analisa</span></button>
           <button onclick="switchTab('warehouse_compare')" data-nav="warehouse_compare" title="Performance WH" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="git-compare" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Performance WH</span></button>
           <button onclick="switchTab('audit-log')" data-nav="audit-log" title="Audit Log" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="scroll-text" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Audit Log</span></button>
           <button onclick="switchTab('ai-assistant')" data-nav="ai-assistant" title="AI Assistant" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="sparkles" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">AI Assistant</span></button>
@@ -2331,7 +2331,7 @@ const PERMISSION_MODULES = [
   { section:'Master Data', key:'assets', label:'Aset Gudang', icon:'wrench', ops:['r','c','u','d'] },
   { section:'Administrasi', key:'users', label:'User & Akses', icon:'users', ops:['r','c','u','d'] },
   { section:'Administrasi', key:'roles', label:'Role & Permission', icon:'shield-check', ops:['r','u'] },
-  { section:'Administrasi', key:'warehouse_compare', label:'Performance WH', icon:'git-compare', ops:['r'] },
+  { section:'Administrasi', key:'warehouse_compare', label:'Performance WH + Laporan & Analisa', icon:'git-compare', ops:['r'], desc:'Izin baca ini mengatur akses ke menu Performance WH dan Laporan & Analisa.' },
   { section:'Administrasi', key:'financial_visibility', label:'Lihat Nominal Harga (Umum)', icon:'eye-off', ops:['r'] },
   { section:'Administrasi', key:'hpp_overhead_visibility', label:'↳ Nominal Overhead di Kalkulator HPP', icon:'eye-off', ops:['r'] }
 ];
@@ -2995,7 +2995,7 @@ function renderRolePermissionTab(){
       const checked = cell[op] ? 'checked' : '';
       return `<td class="px-4 py-2.5 text-center"><input type="checkbox" ${checked} onchange="onPermCellToggle('${esc(mod.key)}','${op}',this.checked)" class="accent-red-600 w-4 h-4 rounded cursor-pointer"></td>`;
     }).join('');
-    return sectionHeader + `<tr class="hover:bg-slate-50"><td class="pl-6 pr-4 py-2.5 text-slate-600 font-medium"><span class="inline-flex items-center gap-2"><i data-lucide="${mod.icon}" class="h-3.5 w-3.5 text-slate-400"></i>${esc(mod.label)}</span></td>${cols}</tr>`;
+    return sectionHeader + `<tr class="hover:bg-slate-50"><td title="${esc(mod.desc || '')}" class="pl-6 pr-4 py-2.5 text-slate-600 font-medium"><span class="inline-flex items-center gap-2"><i data-lucide="${mod.icon}" class="h-3.5 w-3.5 text-slate-400"></i>${esc(mod.label)}</span></td>${cols}</tr>`;
   }).join('');
 
   tbodyEl.innerHTML = banner + rowsHtml;
@@ -3067,6 +3067,11 @@ function togglePasswordVisibility(){
   if (hideIcon) hideIcon.classList.toggle('hidden', !willReveal);
   input.focus();
 }
+function getInitialTabFromUrl(){
+  try { return new URLSearchParams(window.location.search).get('tab') === 'reports' ? 'reports' : 'dashboard'; }
+  catch(_e) { return 'dashboard'; }
+}
+
 async function handleLoginSubmit(e){
   e.preventDefault();
   const btn = document.getElementById('btn-login');
@@ -3092,7 +3097,7 @@ async function handleLoginSubmit(e){
     document.getElementById('out-packer-name').value = currentUser.namaUser;
     applyRoleUI();
     await fetchAllData();
-    await switchTab('dashboard');
+    await switchTab(getInitialTabFromUrl());
     document.getElementById('app-loading-skeleton').classList.add('hidden');
   } else {
     errText.textContent = result.message || 'Username atau password salah.';
@@ -3234,7 +3239,7 @@ async function attemptSessionRestore(){
   document.getElementById('user-name').textContent = currentUser.namaUser;
   document.getElementById('user-role').textContent = currentUser.role + (currentUser.resolvedWarehouseId ? ' · ' + currentUser.resolvedWarehouseId : ' · Semua Gudang');
   document.getElementById('out-packer-name').value = currentUser.namaUser;
-  await switchTab('dashboard');
+  await switchTab(getInitialTabFromUrl());
   document.getElementById('app-loading-skeleton').classList.add('hidden');
   dismissLoadingToast(loadingHandle);
   showToast('Sesi berhasil dipulihkan, ' + String(currentUser.namaUser||'').split(' ')[0] + '.', 'success');
@@ -3370,6 +3375,10 @@ function materialsForWarehouseId(whId){
 }
 
 async function switchTab(tab){
+  if (tab === 'reports' && !can('warehouse_compare','r')) {
+    showToast('Akses Laporan & Analisa belum diberikan. Hubungi Super Admin untuk mengatur izin Performance WH + Laporan & Analisa.', 'error');
+    tab = 'dashboard';
+  }
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   document.querySelectorAll('.nav-btn').forEach(el => { el.classList.remove('bg-red-50','text-red-700','nav-active','border-l-red-600'); el.classList.add('text-slate-600'); });
   const tabEl = document.getElementById('tab-'+tab);
