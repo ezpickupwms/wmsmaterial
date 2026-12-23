@@ -3880,7 +3880,7 @@ function renderDashboard(){
     if (type !== 'OUT' && type !== 'IN') return;
     if (toWIBDateStr(t['Date']) !== todayStr) return;
     const qty = Number(t['Qty']||0);
-    if (type === 'OUT') outboundValueToday += qty * findMaterialUnitPrice(t['Material ID'], t['Origin WH ID']);
+    if (type === 'OUT' && String(t['Transaction Category'] || '').trim().toUpperCase() !== 'PENJUALAN') outboundValueToday += qty * findMaterialUnitPrice(t['Material ID'], t['Origin WH ID']);
     else inboundValueToday += qty * findMaterialUnitPrice(t['Material ID'], t['Dest WH ID']);
   });
 
@@ -4097,7 +4097,7 @@ function computeWarehouseCompareData(){
     const dStr = toWIBDateStr(t['Date']);
     const type = String(t['Trx Type']).toUpperCase();
     const inRange = dStr >= fromStr && dStr <= toStr;
-    if (type === 'OUT') {
+    if (type === 'OUT' && String(t['Transaction Category'] || '').trim().toUpperCase() !== 'PENJUALAN') {
       const s = ensure(t['Origin WH ID']);
       const value = Number(t['Qty']||0) * findMaterialUnitPrice(t['Material ID'], t['Origin WH ID']);
       if (dStr === todayStr) s.outboundValueToday += value;
@@ -4702,10 +4702,11 @@ function renderTransactionTab(append){
   const rowsHtml = items.map(t => {
     const type_ = String(t['Trx Type']).toUpperCase();
     const typeColor = type_==='IN' ? 'text-emerald-600 bg-emerald-50' : type_==='OUT' ? 'text-red-600 bg-red-50' : type_==='TRANSFER' ? 'text-slate-700 bg-slate-100' : type_==='ADJUSTMENT' ? 'text-purple-600 bg-purple-50' : 'text-amber-600 bg-amber-50';
+    const categoryHtml = type_==='OUT' ? '<span class="block mt-1 text-[9px] font-bold ' + (String(t['Transaction Category']||'OPERASIONAL').toUpperCase()==='PENJUALAN'?'text-rose-700':'text-slate-400') + '">' + esc(t['Transaction Category']||'OPERASIONAL') + '</span>' + (t['Buyer'] ? '<span class="block mt-0.5 text-[10px] text-slate-500">'+esc(t['Buyer'])+'</span>' : '') : '';
     return `<tr class="hover:bg-slate-50 transition">
       <td class="px-4 py-2.5 font-mono text-xs text-slate-500">${esc(t['Trx ID'])}</td>
       <td class="px-4 py-2.5 text-slate-500">${formatDate(t['Date'])}</td>
-      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${typeColor}">${esc(type_)}</span></td>
+      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${typeColor}">${esc(type_)}</span>${categoryHtml}</td>
       <td class="px-4 py-2.5 text-xs text-slate-500">${esc(t['Origin WH ID'])} → ${esc(t['Dest WH ID'])}</td>
       <td class="px-4 py-2.5"><p class="text-slate-700">${esc(t['Material Name']||t['Material ID'])}</p><p class="text-[11px] text-slate-400 font-mono">${esc(t['Material ID'])}</p></td>
       <td class="px-4 py-2.5 text-right font-semibold text-slate-700">${Number(t['Qty']||0).toLocaleString('id-ID')}</td>
