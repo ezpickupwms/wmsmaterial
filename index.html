@@ -4729,6 +4729,7 @@ function renderTransactionTab(append){
 // ════════════════════════════════════════════════════════════════
 const SALES_DATA_KEYS = ['salesHeaders','salesDetails','salesBuyers','salesPayments'];
 let _salesSubmitting = false;
+let _salesPendingRequestId = null;
 let _salePaymentSubmitting = false;
 let _salesLineCounter = 0;
 
@@ -4901,12 +4902,13 @@ async function submitSalesForm(event){
     buyerAddress:document.getElementById('sale-buyer-address').value.trim(),
     buyerContact:document.getElementById('sale-buyer-contact').value.trim(),
     date:document.getElementById('sale-date').value,notes:document.getElementById('sale-notes').value.trim(),
-    discount:calc.discount,items:items,clientRequestId:salesRequestId_()};
+    discount:calc.discount,items:items,clientRequestId:(_salesPendingRequestId||(_salesPendingRequestId=salesRequestId_()))};
   _salesSubmitting=true;
   const buttons=document.querySelectorAll('#sales-form button[type="submit"]');buttons.forEach(b=>b.disabled=true);
   try{
     const created=await apiPost(payload);
     if(!created?.success)throw new Error(created?.message||'Draft penjualan gagal disimpan.');
+    _salesPendingRequestId=null;
     let finalMessage=created.message||'Draft tersimpan.';
     let confirmedOk=false;
     if(confirmNow){
