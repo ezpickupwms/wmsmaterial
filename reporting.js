@@ -652,11 +652,14 @@
       return '<div class="rounded-lg bg-slate-50 border border-slate-100 p-3"><p class="text-[10px] text-slate-400">' + escHtml(x[0]) + '</p><p class="text-lg font-bold text-slate-800 mt-1">' + fmt(x[1]) + "</p></div>";
     }).join("");
     var notes = [
-      "Semua perhitungan dilakukan di frontend dari dataset aktif yang dimuat melalui jalur GET ?only= yang sudah tersedia pada aplikasi. Tidak ada action backend baru.",
+      "Perhitungan laporan tetap dilakukan di frontend dari dataset aktif. Data penjualan dimuat melalui key GET salesHeaders, salesDetails, dan salesPayments; pencatatan penjualan memakai action Apps Script khusus.",
       "Data yang sudah dipindahkan ke sheet arsip hanya ikut jika endpoint data WMS saat ini memang mengembalikannya. Laporan ini tidak menggabungkan arsip secara terpisah.",
       "SKU, status critical/reorder, dan valuasi inventory adalah posisi saat laporan dibuat, bukan saldo historis pada akhir bulan.",
       "Produktivitas paket memakai entri peran Admin Print sebagai titik awal pipeline. Rekap peran lain ditampilkan terpisah dan tidak dijumlahkan ulang sebagai paket unik.",
       "Total Cost Outbound memakai Total Packing Cost (Rp) yang tercatat pada Pack Log; tidak memasukkan biaya lain yang tidak tersimpan di Pack Log.",
+      "OUT total tetap mencakup semua pergerakan stok; OUT Operasional dan OUT Penjualan ditampilkan terpisah. Transaksi historis yang belum memiliki kategori diperlakukan sebagai OUT Operasional.",
+      "OUT Penjualan tidak masuk ke Avg/Hari, Estimasi/Bulan, forecast pemakaian, HPP konsumsi operasional, maupun Cost Outbound packing.",
+      "Omzet dan qty penjualan hanya menghitung invoice CONFIRMED; DRAFT dan CANCELLED dikecualikan. Diskon invoice dialokasikan proporsional pada material terjual.",
       "Cost per Order dihitung dari total cost outbound dibagi AWB unik, sedangkan Cost per Paket dibagi Qty Paket.",
       "Nilai PO diterima dihitung per transaksi IN yang Reference No-nya cocok dengan nomor PO, dikalikan Landed Unit Cost; penerimaan parsial dihitung per kejadian, bukan memakai Qty Received kumulatif.",
       "Rasio Cost Outbound / PO adalah indikator perbandingan biaya packing terhadap pembelian PO yang diterima pada periode sama, bukan HPP konsumsi material per paket karena PO dapat menambah stok untuk periode berikutnya."
