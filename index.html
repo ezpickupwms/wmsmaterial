@@ -3204,26 +3204,92 @@ const DB_KEY_RENDER_MAP = {
   auditLogs: () => renderAuditLogTable()
 };
 
+// P0 STABILITY: coalesce requests for data keys that are already loading.
+// Rapid tab changes / simultaneous refreshes should not request the same sheet twice.
+const _inflightDataLoads = new Map();
+
 async function fetchPartialData(keys){
-  try {
-    const res = await fetch(API_URL + '?token=' + encodeURIComponent(authToken) + '&only=' + encodeURIComponent(keys.join(',')));
-    const data = await res.json();
-    if (data.authError) { showToast('Sesi berakhir, silakan login kembali.', 'error'); forceLogout(); return false; }
-    if (!data.success) { showToast(data.message || 'Gagal memuat data terbaru.', 'error'); return false; }
-    keys.forEach(k => { if (k in data) db[k] = data[k]; });
-    if (data.currentUser) currentUser = data.currentUser;
-    applyRoleUI();
-    const already = new Set();
-    keys.forEach(k => {
-      const fn = DB_KEY_RENDER_MAP[k];
-      if (fn && !already.has(fn)) { fn(); already.add(fn); }
-    });
-    lucide.createIcons();
-    return true;
-  } catch(err) {
-    showToast('Gagal terhubung ke server: ' + err.message, 'error');
-    return false;
+  const requestedKeys = Array.from(new Set((keys || []).filter(Boolean)));
+  if (!requestedKeys.length) return true;
+
+  const waits = [];
+  const keysToFetch = [];
+  requestedKeys.forEach(key => {
+    const pending = _inflightDataLoads.get(key);
+    if (pending) waits.push(pending);
+    else keysToFetch.push(key);
+  });
+
+  if (keysToFetch.length) {
+    const requestPromise = (async () => {
+      let data;
+      try {
+        const url = API_URL + '?token=' + encodeURIComponent(authToken) + '&only=' + encodeURIComponent(keysToFetch.join(','));
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+      } catch (err) {
+        showToast('Gagal memuat data: ' + err.message, 'error');
+        return false;
+      }
+
+      if (!data || typeof data !== 'object') {
+        showToast('Respons server tidak valid. Silakan Refresh dan coba kembali.', 'error');
+        return false;
+      }
+      if (data.authError) {
+        showToast('Sesi berakhir, silakan login kembali.', 'error');
+        forceLogout();
+        return false;
+      }
+      if (!data.success) {
+        showToast(data.message || 'Gagal memuat data terbaru.', 'error');
+        return false;
+      }
+
+      // Data-fetch success is kept separate from UI-render success. A render issue
+      // must not be reported as a network failure or trigger duplicate sheet reads.
+      keysToFetch.forEach(key => {
+        if (key in data) db[key] = data[key];
+        loadedKeys.add(key);
+      });
+      if (data.currentUser) currentUser = data.currentUser;
+
+      const rendered = new Set();
+      const renderErrors = [];
+      try { applyRoleUI(); }
+      catch (err) { renderErrors.push({ key:'role-ui', message:err && err.message ? err.message : String(err) }); }
+      keysToFetch.forEach(key => {
+        const fn = DB_KEY_RENDER_MAP[key];
+        if (fn && !rendered.has(fn)) {
+          rendered.add(fn);
+          try { fn(); }
+          catch (err) { renderErrors.push({ key, message: err && err.message ? err.message : String(err) }); }
+        }
+      });
+
+      try { lucide.createIcons(); }
+      catch (err) { renderErrors.push({ key:'icons', message:err && err.message ? err.message : String(err) }); }
+
+      if (renderErrors.length) {
+        console.error('WMS render errors after successful data load:', renderErrors);
+        showToast('Data berhasil dimuat, tetapi ada bagian tampilan yang gagal diperbarui. Coba Refresh.', 'warning');
+      }
+      return true;
+    })();
+
+    keysToFetch.forEach(key => _inflightDataLoads.set(key, requestPromise));
+    const clearPending = () => {
+      keysToFetch.forEach(key => {
+        if (_inflightDataLoads.get(key) === requestPromise) _inflightDataLoads.delete(key);
+      });
+    };
+    requestPromise.then(clearPending, clearPending);
+    waits.push(requestPromise);
   }
+
+  const results = await Promise.all(waits);
+  return results.every(Boolean);
 }
 
 // Bootstrap sekali di awal login: cukup CORE_KEYS (dipakai lintas tab) + data tab yang
