@@ -4235,7 +4235,8 @@ function renderInventoryTab(append){
     const fc = stockForecastFor(fcIdx, i['Warehouse ID'], i['Material ID'], Number(i['Qty On Hand'])||0);
     // Menggunakan basis yang sama dengan prediksi stok: transaksi OUT 30 hari terakhir.
     // Rata-rata harian = total OUT 30 hari / 30; estimasi bulanan = rata-rata harian x 30.
-    const usageAvgPerDay = fc ? Number(fc.recentAvg)||0 : 0;
+    const usageRecord = fcIdx[i['Warehouse ID'] + '::' + i['Material ID']];
+    const usageAvgPerDay = usageRecord ? Number(usageRecord.recentAvg)||0 : 0;
     const usageEstimatePerMonth = usageAvgPerDay * 30;
     const usageAvgPerDayText = usageAvgPerDay.toLocaleString('id-ID',{maximumFractionDigits:2});
     const usageEstimatePerMonthText = usageEstimatePerMonth.toLocaleString('id-ID',{maximumFractionDigits:2});
