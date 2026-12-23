@@ -1160,7 +1160,8 @@ function handleCreateSale(payload, session) {
     if (!material) return createJsonResponse({ success: false, message: "Material " + materialId + " tidak terdaftar pada gudang " + warehouseId + "." });
     const lineSubtotal = Math.round(qty * price);
     subtotal += lineSubtotal;
-    const unitCost = getUsageUnitCost(material);
+    // Penjualan memakai satuan stok Master Material secara langsung; jangan terapkan faktor konversi pemakaian.
+    const unitCost = Math.max(0, Number(material["Unit Price (Rp)"] || 0));
     detailRows.push({
       "Sales No": "", "Line No": i + 1, "Material ID": materialId,
       "Material Name": material["Material Name"] || item.materialName || materialId,
