@@ -2748,6 +2748,7 @@ function resolveModuleForAction(action, payload) {
 
 function isActionAllowedByMatrix(role, action, payload) {
   if (role === ROLE_ADMIN) return true;
+  if (["CREATE_SALE", "CONFIRM_SALE", "ADD_SALE_PAYMENT"].indexOf(action) !== -1 && !canSeeSalesFinancial_(role)) return false;
   if (action === "READ_SALES") {
     const matrix = getRolePermissionMatrix();
     return !!(matrix[role] && matrix[role].sales && matrix[role].sales.r);
