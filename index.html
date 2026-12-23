@@ -4716,6 +4716,7 @@ function SalesMaterialPage(props) {
   const [submitting,setSubmitting] = React.useState(false);
   const [expandedSale,setExpandedSale] = React.useState("");
   const nextLineId = React.useRef(2);
+  React.useEffect(() => { if(typeof lucide!=="undefined") lucide.createIcons(); });
 
   const warehouses = props.warehouses || [];
   const wh = warehouses.find(w => w["Warehouse ID"] === (props.defaultWarehouseId || warehouseId)) || warehouses[0] || null;
@@ -4766,6 +4767,7 @@ function SalesMaterialPage(props) {
   const invalidDiscount = !Number.isFinite(Number(discount)) || discountValue>subtotal;
   const canSubmit = !!props.canCreate && !!props.canMoney && !!buyerName.trim() && !!selectedWarehouseId && !invalidLine && !stockError && !invalidDiscount && selectedLines.length>0 && !submitting;
   const hasNegativeMargin = grossMargin < 0 && selectedLines.length>0;
+  const hppMissingSkus = selectedLines.filter(x=>!(Number(x.material["Unit Price (Rp)"]||0)>0)).map(x=>String(x.material["Material ID"]));
   const money = v => salesMoney_(v);
 
   const field = (label,control,hint,wide) => h("div",{className:"sales-field"+(wide?" sales-field-wide":"")},
@@ -4912,9 +4914,10 @@ function SalesMaterialPage(props) {
             field("Diskon invoice (Rp)",textInput(discount,setDiscount,"0","number",{min:0,step:1})),
             field("",h("div",{className:"sales-hint",style:{fontSize:11,marginTop:20}},"Harga jual di bawah HPP ditandai sebagai margin negatif. Periksa sebelum konfirmasi."))
           ),
-          stockError||invalidDiscount||hasNegativeMargin ? h("div",{className:"sales-warning"},
+          stockError||invalidDiscount||hasNegativeMargin||hppMissingSkus.length ? h("div",{className:"sales-warning"},
             stockError?"Total qty SKU melebihi Available pada gudang yang dipilih.":
             invalidDiscount?"Diskon tidak boleh melebihi subtotal penjualan.":
+            hppMissingSkus.length?"HPP belum diisi pada master material: "+hppMissingSkus.join(", ")+". Margin untuk SKU tersebut belum akurat.":
             "Perhatian: total penjualan lebih rendah daripada total HPP. Margin kotor negatif."
           ):null,
           h("div",{style:{display:"flex",justifyContent:"flex-end",gap:8,marginTop:14,flexWrap:"wrap"}},
