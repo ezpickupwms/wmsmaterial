@@ -658,6 +658,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
         <div id="nav-submenu-inventory">
           <button onclick="switchTab('transaction')" data-nav="transaction" title="Log Transaksi" class="nav-btn w-full flex items-center gap-2.5 pl-8 pr-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 hover:bg-slate-50"><i data-lucide="arrow-left-right" class="h-3.5 w-3.5 flex-shrink-0"></i><span class="nav-label">Log Transaksi</span></button>
         </div>
+        <button onclick="switchTab('sales')" data-nav="sales" title="Penjualan Material" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="store" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Penjualan Material</span></button>
         <button onclick="switchTab('outbound')" data-nav="outbound" title="Outbound Packing" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="package-check" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Outbound Packing</span></button>
         <button onclick="switchTab('po')" data-nav="po" title="Purchase Order" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="shopping-cart" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Purchase Order</span><span id="nav-badge-po" class="nav-badge-text hidden ml-auto px-1.5 h-4 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span><span id="nav-dot-po" class="nav-badge-dot hidden"></span></button>
         <button onclick="switchTab('cases')" data-nav="cases" title="Case Operasional" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="alert-triangle" class="h-4 w-4 flex-shrink-0"></i><span class="nav-label">Case Operasional</span><span id="nav-badge-cases" class="nav-badge-text hidden ml-auto px-1.5 h-4 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span><span id="nav-dot-cases" class="nav-badge-dot hidden"></span></button>
@@ -983,6 +984,87 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
             <tbody id="tbl-transaction" class="divide-y divide-slate-100"></tbody>
           </table></div>
           <div id="pg-transaction"></div>
+        </div>
+      </div>
+
+      <div id="tab-sales" class="tab-content hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 class="font-display text-xl font-bold text-slate-900">Penjualan Material</h2><p class="text-sm text-slate-500 mt-0.5">Jual material dari stok tersedia, terbitkan invoice, dan pantau pembayaran buyer.</p></div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold"><i data-lucide="package-check" class="w-3.5 h-3.5"></i> OUT kategori PENJUALAN</span>
+        </div>
+        <div id="sales-kpi" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+        <div class="grid grid-cols-1 2xl:grid-cols-[1.25fr_.75fr] gap-4">
+          <form id="sales-form" onsubmit="submitSalesForm(event)" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-sm text-slate-800">Buat Penjualan</h3><p class="text-xs text-slate-400 mt-0.5">Draft tidak memotong stok. Stok dipotong saat konfirmasi.</p></div><span class="text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-full px-2.5 py-1">FORM TRANSAKSI</span></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Buyer <span class="text-red-500">*</span></label><input id="sale-buyer-name" list="sale-buyer-options" value="AKA Store" required maxlength="120" placeholder="Nama buyer / mitra gudang" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-rose-100 focus:border-rose-400"><datalist id="sale-buyer-options"></datalist><p class="text-[10px] text-slate-400 mt-1">AKA Store tersedia sebagai buyer awal. Buyer lain bisa langsung diketik.</p></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Gudang sumber stok <span class="text-red-500">*</span></label><select id="sale-warehouse" onchange="onSalesWarehouseChange()" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white"></select></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penjualan</label><input id="sale-date" type="date" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Kontak Buyer</label><input id="sale-buyer-contact" maxlength="80" placeholder="No. telepon / email" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div>
+              <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Buyer</label><input id="sale-buyer-address" maxlength="240" placeholder="Alamat buyer (opsional)" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div>
+            </div>
+            <div class="border-t border-slate-100 pt-4">
+              <div class="flex items-center justify-between gap-2 mb-2"><div><h4 class="font-bold text-sm text-slate-800">Material yang Dijual</h4><p class="text-xs text-slate-400">Pilihan material mengikuti gudang dan Qty Available saat ini.</p></div><button type="button" onclick="addSalesLine()" class="text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"><i data-lucide="plus" class="w-3.5 h-3.5 inline mr-1"></i>Tambah Material</button></div>
+              <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                <table class="w-full min-w-[720px] text-xs">
+                  <thead class="bg-slate-50 text-slate-500"><tr><th class="p-2.5 text-left">Material</th><th class="p-2.5 text-right">Stok Tersedia</th><th class="p-2.5 text-right">Qty Jual</th><th class="p-2.5 text-right">Harga Jual / Unit</th><th class="p-2.5 text-right">Subtotal</th><th class="p-2.5"></th></tr></thead>
+                  <tbody id="sales-line-rows"></tbody>
+                </table>
+              </div>
+              <p id="sales-stock-hint" class="text-[11px] text-slate-400 mt-2">Pilih gudang untuk menampilkan SKU dan ketersediaan stok.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-[1fr_300px] gap-4 border-t border-slate-100 pt-4">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Invoice</label><textarea id="sale-notes" rows="3" maxlength="500" placeholder="Catatan tambahan untuk buyer (opsional)" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></textarea></div>
+              <div class="bg-slate-50 rounded-xl p-3.5 space-y-2 h-fit">
+                <div class="flex justify-between text-xs"><span class="text-slate-500">Subtotal</span><strong id="sale-subtotal">Rp0</strong></div>
+                <div><label for="sale-discount" class="block text-xs text-slate-500 mb-1">Diskon (Rp)</label><input id="sale-discount" type="number" min="0" step="1" value="0" oninput="recalculateSalesForm()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-right text-sm"></div>
+                <div class="border-t border-slate-200 pt-2 flex justify-between items-center"><span class="text-xs font-bold text-slate-700">Total Invoice</span><strong id="sale-total" class="text-lg text-rose-700 tabular-nums">Rp0</strong></div>
+                <p id="sale-form-error" class="hidden text-[11px] text-red-600"></p>
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button type="submit" data-confirm="false" data-perm-module="sales" data-perm-op="c" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">Simpan Draft</button>
+              <button type="submit" data-confirm="true" data-perm-module="sales" data-perm-op="c" class="px-4 py-2.5 rounded-lg bg-rose-800 text-white text-xs font-semibold hover:bg-rose-900 shadow-sm"><i data-lucide="file-check" class="w-3.5 h-3.5 inline mr-1"></i>Simpan &amp; Konfirmasi</button>
+            </div>
+          </form>
+          <div class="space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+              <h3 class="font-bold text-sm text-slate-800">Aturan Stok &amp; Biaya</h3>
+              <div class="space-y-3 mt-3 text-xs text-slate-600">
+                <div class="flex gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i><p>Stok diperiksa ulang saat konfirmasi. Qty yang melebihi Available akan ditolak.</p></div>
+                <div class="flex gap-2"><i data-lucide="tag" class="w-4 h-4 text-rose-600 shrink-0"></i><p>Mutasi dibuat sebagai <b>OUT · PENJUALAN</b> dan terhubung ke nomor invoice serta buyer.</p></div>
+                <div class="flex gap-2"><i data-lucide="chart-no-axes-combined" class="w-4 h-4 text-blue-600 shrink-0"></i><p>OUT penjualan dikeluarkan dari Avg/Hari, Est./Bulan dan konsumsi operasional. Cost Outbound tetap hanya berasal dari Pack Logs.</p></div>
+                <div class="flex gap-2"><i data-lucide="receipt" class="w-4 h-4 text-amber-600 shrink-0"></i><p>Invoice dibuat dari transaksi yang sama. Pembayaran dan kwitansi dicatat terpisah.</p></div>
+              </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
+              <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-sm text-slate-800">Status Penjualan</h3><span class="text-[10px] text-slate-400">PENGENDALIAN</span></div>
+              <div class="space-y-2 mt-3">
+                <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-400"></span><div><b class="text-xs text-slate-700">Draft</b><p class="text-[11px] text-slate-400">Belum mengurangi stok.</p></div></div>
+                <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-500"></span><div><b class="text-xs text-slate-700">Confirmed</b><p class="text-[11px] text-slate-400">Stok sudah berkurang dan invoice berlaku.</p></div></div>
+                <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><div><b class="text-xs text-slate-700">Paid</b><p class="text-[11px] text-slate-400">Tagihan sudah lunas.</p></div></div>
+                <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-red-500"></span><div><b class="text-xs text-slate-700">Cancelled</b><p class="text-[11px] text-slate-400">Riwayat tetap tersimpan; stok dipulihkan untuk invoice confirmed yang belum dibayar.</p></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div><h3 class="font-bold text-sm text-slate-800">Riwayat Penjualan</h3><p class="text-xs text-slate-400 mt-0.5">Cari invoice, buyer, gudang, atau status. Detail dan dokumen tetap dapat ditelusuri.</p></div>
+            <div class="flex flex-wrap gap-2"><input id="sales-search" oninput="renderSalesHistory()" placeholder="Cari no. invoice / buyer..." class="border border-slate-300 rounded-lg px-3 py-2 text-xs w-56"><select id="sales-history-status" onchange="renderSalesHistory()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs"><option value="">Semua Status</option><option value="DRAFT">Draft</option><option value="CONFIRMED">Confirmed</option><option value="CANCELLED">Cancelled</option></select><button onclick="refreshSalesData()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600"><i data-lucide="refresh-cw" class="w-3.5 h-3.5 inline mr-1"></i>Refresh</button></div>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full min-w-[900px] text-sm"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3 text-left">Tanggal / Invoice</th><th class="px-4 py-3 text-left">Buyer</th><th class="px-4 py-3 text-left">Gudang</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Pembayaran</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead><tbody id="sales-history-rows" class="divide-y divide-slate-100"></tbody></table></div>
+          <div id="sales-history-empty" class="hidden p-8 text-center text-sm text-slate-400">Belum ada transaksi penjualan pada periode data ini.</div>
+        </div>
+      </div>
+      <div id="modal-sale-payment" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 p-4">
+        <div class="w-full max-w-md rounded-xl bg-white shadow-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between"><div><h3 class="font-bold text-slate-900">Catat Pembayaran</h3><p id="sale-payment-invoice" class="text-xs text-slate-400"></p></div><button type="button" onclick="closeSalePaymentModal()" class="rounded-lg p-2 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+          <input id="sale-payment-no" type="hidden">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Pembayaran (Rp)</label><input id="sale-payment-amount" type="number" min="1" step="1" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div>
+          <div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-slate-600 mb-1">Metode</label><select id="sale-payment-method" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"><option>TRANSFER</option><option>CASH</option><option>QRIS</option><option>LAINNYA</option></select></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label><input id="sale-payment-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Referensi / Catatan</label><input id="sale-payment-ref" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm" placeholder="Nomor transfer (opsional)"></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeSalePaymentModal()" class="px-3 py-2 rounded-lg border text-xs font-semibold">Batal</button><button type="button" onclick="submitSalePayment()" class="px-4 py-2 rounded-lg bg-rose-800 text-white text-xs font-semibold">Simpan Pembayaran</button></div>
         </div>
       </div>
 
@@ -2273,7 +2355,7 @@ const PAGE_SIZE = 12;
 
 let authToken = null;
 let currentUser = null;
-let db = { warehouses:[], materials:[], suppliers:[], supplierPricelist:[], inventoryAreas:[], inventory:[], transactionLogs:[], purchaseOrders:[], packCategories:[], bomRecipes:[], packLogs:[], users:[], overheadCosts:[], hppSettings:[], handlingFees:[], operationalCases:[], slaSettings:[], productivityLogs:[], clientOrderLogs:[], productivityTargets:[], warehouseAssets:[], productionTargets:[], rolePermissionMatrix:{}, rolePermissionCeiling:{}, customRoles:[], allRoleNames:[], auditLogs:[] };
+let db = { warehouses:[], materials:[], suppliers:[], supplierPricelist:[], inventoryAreas:[], inventory:[], transactionLogs:[], salesHeaders:[], salesDetails:[], salesBuyers:[], salesPayments:[], purchaseOrders:[], packCategories:[], bomRecipes:[], packLogs:[], users:[], overheadCosts:[], hppSettings:[], handlingFees:[], operationalCases:[], slaSettings:[], productivityLogs:[], clientOrderLogs:[], productivityTargets:[], warehouseAssets:[], productionTargets:[], rolePermissionMatrix:{}, rolePermissionCeiling:{}, customRoles:[], allRoleNames:[], auditLogs:[] };
 let ui = { invPage:1, trxPage:1, matPage:1, poPage:1, supplierPage:1, assetsPage:1, casesPage:1, selectedPackCat:null, selectedPackWh:null, selectedPermRole:'Staff Gudang', bomSubview:'recipe', activeTab:'dashboard' };
 let permMatrixState = null;
 
@@ -2290,11 +2372,12 @@ let permMatrixState = null;
 // Tab yang tidak terdaftar di sini (atau array kosong) berarti cuma butuh CORE_KEYS.
 const CORE_KEYS = ['warehouses', 'materials', 'suppliers', 'supplierPricelist', 'inventoryAreas', 'rolePermissionMatrix'];
 const TAB_DATA_KEYS = {
-  reports:             ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs'],
+  reports:             ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs', 'salesHeaders', 'salesDetails', 'salesPayments'],
   dashboard:          ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'clientOrderLogs'],
   warehouse_compare:  ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs', 'clientOrderLogs', 'packCategories', 'productionTargets', 'overheadCosts', 'hppSettings'],
   inventory:          ['inventory', 'transactionLogs'],
   transaction:        ['transactionLogs'],
+  sales:               ['inventory', 'salesHeaders', 'salesDetails', 'salesBuyers', 'salesPayments'],
   outbound:           ['packCategories', 'bomRecipes', 'inventory', 'packLogs'],
   po:                 ['purchaseOrders'],
   cases:              ['operationalCases', 'slaSettings'],
@@ -2342,6 +2425,7 @@ const PERMISSION_MODULES = [
   { section:'Operasional', key:'dashboard', label:'Dashboard', icon:'layout-dashboard', ops:['r'] },
   { section:'Operasional', key:'inventory', label:'Inventory', icon:'boxes', ops:['r'] },
   { section:'Operasional', key:'transaction', label:'Log Transaksi', icon:'arrow-left-right', ops:['r','c'] },
+  { section:'Operasional', key:'sales', label:'Penjualan Material', icon:'store', ops:['r','c','u','d'] },
   { section:'Operasional', key:'outbound', label:'Outbound Packing', icon:'package-check', ops:['r','c'] },
   { section:'Operasional', key:'production_target', label:'Target & Rencana Produksi', icon:'target', ops:['r','c','u','d'] },
   { section:'Operasional', key:'po', label:'Purchase Order', icon:'shopping-cart', ops:['r','c','u'] },
@@ -2911,7 +2995,7 @@ function exportCsv(which){
       ['Trx ID','Trx ID'], ['Date','Tanggal'], ['Trx Type','Tipe'],
       ['Origin WH ID','Gudang Asal'], ['Dest WH ID','Gudang Tujuan'],
       ['Material ID','Material ID'], ['Material Name','Material'], ['Qty','Qty'],
-      ['Reference No','Referensi'], ['Operator','Operator']
+      ['Transaction Category','Kategori'], ['Buyer','Buyer'], ['Reference No','Referensi'], ['Operator','Operator']
     ];
     downloadCsv(`log-transaksi-${getWIBDateString()}.csv`, cols, rows);
     showToast(`${rows.length.toLocaleString('id-ID')} baris diekspor.`, 'success');
@@ -3188,6 +3272,10 @@ const DB_KEY_RENDER_MAP = {
 
   inventory: () => { renderInventoryTab(); renderDashboard(); renderBomCategoryList(); renderCapacitySummaryTable(); renderAggregatePurchaseRecommendation(); renderInventoryAreaUtilization(); markCompareDirty(); },
   transactionLogs: () => { renderTransactionTab(); renderDashboard(); markCompareDirty(); },
+  salesHeaders: () => { renderSalesTab(); markCompareDirty(); },
+  salesDetails: () => renderSalesTab(),
+  salesBuyers: () => renderSalesTab(),
+  salesPayments: () => renderSalesTab(),
   purchaseOrders: () => { renderPOTab(); renderDashboard(); markCompareDirty(); updateSidebarBadges(); },
   packCategories: () => { renderBomCategoryList(); renderCapacitySummaryTable(); markCompareDirty(); },
   bomRecipes: () => { renderBomCategoryList(); renderCapacitySummaryTable(); markCompareDirty(); },
@@ -3489,6 +3577,7 @@ function materialsForWarehouseId(whId){
 }
 
 async function switchTab(tab){
+  if (tab === 'sales' && !can('sales','r')) { showToast('Akses Penjualan Material belum diberikan. Hubungi Super Admin.', 'error'); tab = 'dashboard'; }
   if (tab === 'reports' && !can('warehouse_compare','r')) {
     showToast('Akses Laporan & Analisa belum diberikan. Hubungi Super Admin untuk mengatur izin Performance WH + Laporan & Analisa.', 'error');
     tab = 'dashboard';
@@ -3523,6 +3612,7 @@ async function switchTab(tab){
   if (tab === 'outbound' && document.getElementById('out-wh').value) onOutboundWhChange();
   if (tab === 'warehouse_compare' && compareTabDirty) renderWarehouseCompareTab();
   if (tab === 'dashboard' && dashboardChartDirty) renderTrendChart();
+  if (tab === 'sales') renderSalesTab();
   if (tab === 'reports' && typeof initReportsTab === 'function') initReportsTab();
 }
 
@@ -4345,6 +4435,7 @@ function buildStockForecastIndex(){
   const sums = Object.create(null); // key: whId::matId -> {recent, prior}
   transactions.forEach(t => {
     if (String(t['Trx Type']).toUpperCase() !== 'OUT') return;
+    if (String(t['Transaction Category'] || '').trim().toUpperCase() === 'PENJUALAN') return;
     const ds = toWIBDateStr(t['Date']);
     if (!ds) return;
     const ageDays = Math.floor((now - new Date(ds)) / dayMs);
