@@ -202,7 +202,7 @@
         '</div>',
         '<div id="report-sales-section" class="bg-white rounded-xl border border-slate-200 p-4 space-y-4 hidden">',
           '<div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold text-sm text-slate-800">Analisa Penjualan Material</h3><p class="text-xs text-slate-500 mt-1">Hanya invoice berstatus CONFIRMED. Draft dan pembatalan tidak dihitung. Nilai penjualan dipisahkan dari Cost Outbound packing.</p></div><span class="text-[10px] rounded-full bg-rose-50 text-rose-700 px-2.5 py-1 font-semibold">SALES</span></div>',
-          '<div id="report-sales-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>',
+          '<div id="report-sales-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>',
           '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4"><div><h4 class="text-xs font-bold text-slate-700 mb-2">Buyer Teratas</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Buyer</th><th class="p-2 text-right">Invoice</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right report-sales-money">Omzet</th></tr></thead><tbody id="report-sales-buyer-rows" class="divide-y divide-slate-100"></tbody></table></div></div><div><h4 class="text-xs font-bold text-slate-700 mb-2">Material Paling Banyak Terjual</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-right">Qty Terjual</th><th class="p-2 text-right report-sales-money">Nilai Penjualan</th></tr></thead><tbody id="report-sales-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div></div>',
           '<p id="report-sales-method" class="text-[11px] text-slate-400"></p>',
         '</div>',
@@ -389,7 +389,7 @@
       topMaterials[key].qtyOut += n(t["Qty"]);
     });
     var salesByBuyerMap = {}, salesMaterialMap = {};
-    var salesRevenueRp = 0, salesPaidRp = 0, salesBalanceRp = 0, salesQty = 0;
+    var salesRevenueRp = 0, salesPaidRp = 0, salesBalanceRp = 0, salesQty = 0, salesHppRp = 0;
     salesHeaders.forEach(function (x) {
       var buyer = String(x["Buyer Name"] || "Buyer tidak diketahui");
       if (!salesByBuyerMap[buyer]) salesByBuyerMap[buyer] = { buyerName: buyer, invoiceCount: 0, qtySold: 0, revenueRp: 0 };
@@ -400,14 +400,15 @@
     salesDetails.forEach(function (x) {
       var sale = saleNoSet[String(x["Sales No"] || "")];
       var id = String(x["Material ID"] || "—"), key = id + "||" + String(sale["Warehouse ID"] || "—");
-      var qty = n(x["Qty"]), lineSubtotal = n(x["Subtotal (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
+      var qty = n(x["Qty"]), lineSubtotal = n(x["Subtotal (Rp)"]), lineHpp = n(x["Total Cost Snapshot (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
       var saleSubtotal = n(sale["Subtotal (Rp)"]), saleDiscount = n(sale["Discount (Rp)"]);
       var netLineRevenue = saleSubtotal > 0 ? lineSubtotal * Math.max(0, saleSubtotal - saleDiscount) / saleSubtotal : 0;
-      salesQty += qty; salesByBuyerMap[buyer].qtySold += qty;
+      salesQty += qty; salesHppRp += lineHpp; salesByBuyerMap[buyer].qtySold += qty;
       if (!salesMaterialMap[key]) salesMaterialMap[key] = { materialId: id, materialName: x["Material Name"] || id, warehouseId: sale["Warehouse ID"] || "—", qtySold: 0, revenueRp: 0 };
       salesMaterialMap[key].qtySold += qty; salesMaterialMap[key].revenueRp += netLineRevenue;
     });
-    var salesSummary = { invoiceCount: salesHeaders.length, qtySold: salesQty, revenueRp: salesRevenueRp, paidRp: salesPaidRp, balanceRp: salesBalanceRp };
+    var salesGrossMarginRp = salesRevenueRp - salesHppRp;
+    var salesSummary = { invoiceCount: salesHeaders.length, qtySold: salesQty, revenueRp: salesRevenueRp, paidRp: salesPaidRp, balanceRp: salesBalanceRp, hppRp: salesHppRp, grossMarginRp: salesGrossMarginRp, grossMarginPct: salesRevenueRp > 0 ? (salesGrossMarginRp / salesRevenueRp) * 100 : null };
     var salesByBuyer = Object.keys(salesByBuyerMap).map(function (k) { return salesByBuyerMap[k]; }).sort(function (a, b) { return b.revenueRp - a.revenueRp; });
     var topSalesMaterials = Object.keys(salesMaterialMap).map(function (k) { return salesMaterialMap[k]; }).sort(function (a, b) { return b.qtySold - a.qtySold; }).slice(0, 10);
     var poStatuses = { OPEN: 0, APPROVED: 0, PARTIAL: 0, COMPLETED: 0, CANCELLED: 0 };
@@ -612,6 +613,8 @@
         kpi("Invoice Confirmed", fmt(ss.invoiceCount), null, "Draft dan cancelled dikecualikan"),
         kpi("Qty Terjual", fmt(ss.qtySold), null, "Material keluar untuk buyer"),
         kpi("Omzet Penjualan", vis ? money(ss.revenueRp) : "Disamarkan", vis ? changes.salesRevenue : null, "Total invoice confirmed"),
+        kpi("Total HPP Penjualan", vis ? money(ss.hppRp) : "Disamarkan", null, "Snapshot biaya material terjual"),
+        kpi("Margin Kotor", vis ? money(ss.grossMarginRp) : "Disamarkan", null, ss.grossMarginPct === null ? "Persentase belum tersedia" : ratioFmt(ss.grossMarginPct) + " dari omzet"),
         kpi("Sisa Tagihan", vis ? money(ss.balanceRp) : "Disamarkan", null, "Posisi tagihan invoice confirmed")
       ];
       $("report-sales-kpis").innerHTML = salesCards.join("");
@@ -621,7 +624,7 @@
       tableRows("report-sales-material-rows", r.topSalesMaterials.map(function (x) {
         return "<tr><td class=\"p-2 font-semibold\">" + escHtml(x.materialName) + "<div class=\"text-[10px] text-slate-400\">" + escHtml(x.materialId) + " · " + escHtml(x.warehouseId) + "</div></td><td class=\"p-2 text-right\">" + fmt(x.qtySold) + "</td><td class=\"p-2 text-right report-sales-money\">" + (vis ? money(x.revenueRp) : "—") + "</td></tr>";
       }), 3);
-      $("report-sales-method").textContent = "Omzet dihitung dari invoice berstatus CONFIRMED pada tanggal penjualan; status DRAFT dan CANCELLED dikecualikan. Qty OUT penjualan tetap mengurangi stok, tetapi tidak dicampurkan ke rata-rata pemakaian operasional dan biaya packing.";
+      $("report-sales-method").textContent = "Omzet dihitung dari invoice CONFIRMED setelah diskon. Total HPP dihitung dari snapshot HPP per SKU saat draft dibuat; margin kotor = omzet bersih dikurangi total HPP. Draft dan CANCELLED dikecualikan. OUT penjualan tetap mengurangi stok, tetapi tidak dicampurkan ke konsumsi operasional maupun Cost Outbound packing.";
     }
     document.querySelectorAll("#tab-reports .report-money-col, #tab-reports .report-sales-money").forEach(function (el) { el.classList.toggle("hidden", !vis); });
     renderCharts(r);
@@ -799,6 +802,9 @@
         summary.push({ Indikator: "Omzet Penjualan (Confirmed)", Nilai: r.salesSummary.revenueRp });
         summary.push({ Indikator: "Pembayaran Penjualan", Nilai: r.salesSummary.paidRp });
         summary.push({ Indikator: "Sisa Tagihan Penjualan", Nilai: r.salesSummary.balanceRp });
+        summary.push({ Indikator: "Total HPP Penjualan", Nilai: r.salesSummary.hppRp });
+        summary.push({ Indikator: "Margin Kotor Penjualan", Nilai: r.salesSummary.grossMarginRp });
+        summary.push({ Indikator: "Margin Kotor Penjualan (%)", Nilai: r.salesSummary.grossMarginPct });
       }
       if (vis) {
         summary.push({ Indikator: "Total Cost Outbound", Nilai: m.totalOutboundCost });
@@ -926,8 +932,9 @@
         pptCard(slide, 4.75, 1.35, 3.85, "Qty Terjual", fmt(r.salesSummary.qtySold), pptx);
         if (r.visibility.financial) {
           pptCard(slide, 8.85, 1.35, 3.85, "Omzet Penjualan", money(r.salesSummary.revenueRp), pptx);
-          pptCard(slide, 0.65, 2.75, 3.85, "Sudah Dibayar", money(r.salesSummary.paidRp), pptx);
-          pptCard(slide, 4.75, 2.75, 3.85, "Sisa Tagihan", money(r.salesSummary.balanceRp), pptx);
+          pptCard(slide, 0.65, 2.75, 3.85, "Total HPP", money(r.salesSummary.hppRp), pptx);
+          pptCard(slide, 4.75, 2.75, 3.85, "Margin Kotor", money(r.salesSummary.grossMarginRp), pptx);
+          addSlideText(slide, "Sudah dibayar: " + money(r.salesSummary.paidRp) + " | Sisa tagihan: " + money(r.salesSummary.balanceRp), 0.8, 4.05, 11.8, .3, { fontSize: 10, bold: true, color: "475569" });
         }
         addSlideText(slide, "Buyer teratas", 0.75, 4.2, 5, .25, { fontSize: 12, bold: true });
         r.salesByBuyer.slice(0, 6).forEach(function (x, i) {
