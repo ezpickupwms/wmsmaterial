@@ -3245,7 +3245,10 @@ async function fetchPartialData(keys){
 
       // Data-fetch success is kept separate from UI-render success. A render issue
       // must not be reported as a network failure or trigger duplicate sheet reads.
-      keysToFetch.forEach(key => { if (key in data) db[key] = data[key]; });
+      keysToFetch.forEach(key => {
+        if (key in data) db[key] = data[key];
+        loadedKeys.add(key);
+      });
       if (data.currentUser) currentUser = data.currentUser;
       applyRoleUI();
 
