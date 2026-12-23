@@ -3233,6 +3233,10 @@ async function fetchPartialData(keys){
         return false;
       }
 
+      if (!data || typeof data !== 'object') {
+        showToast('Respons server tidak valid. Silakan Refresh dan coba kembali.', 'error');
+        return false;
+      }
       if (data.authError) {
         showToast('Sesi berakhir, silakan login kembali.', 'error');
         forceLogout();
@@ -3250,10 +3254,11 @@ async function fetchPartialData(keys){
         loadedKeys.add(key);
       });
       if (data.currentUser) currentUser = data.currentUser;
-      applyRoleUI();
 
       const rendered = new Set();
       const renderErrors = [];
+      try { applyRoleUI(); }
+      catch (err) { renderErrors.push({ key:'role-ui', message:err && err.message ? err.message : String(err) }); }
       keysToFetch.forEach(key => {
         const fn = DB_KEY_RENDER_MAP[key];
         if (fn && !rendered.has(fn)) {
