@@ -936,11 +936,11 @@
           pptCard(slide, 4.75, 2.75, 3.85, "Margin Kotor", money(r.salesSummary.grossMarginRp), pptx);
           addSlideText(slide, "Sudah dibayar: " + money(r.salesSummary.paidRp) + " | Sisa tagihan: " + money(r.salesSummary.balanceRp), 0.8, 4.05, 11.8, .3, { fontSize: 10, bold: true, color: "475569" });
         }
-        addSlideText(slide, "Buyer teratas", 0.75, 4.2, 5, .25, { fontSize: 12, bold: true });
+        addSlideText(slide, "Buyer teratas", 0.75, 4.5, 5, .25, { fontSize: 12, bold: true });
         r.salesByBuyer.slice(0, 6).forEach(function (x, i) {
           var textLine = x.buyerName + " — " + fmt(x.invoiceCount) + " invoice — " + fmt(x.qtySold) + " qty";
           if (r.visibility.financial) textLine += " — " + money(x.revenueRp);
-          addSlideText(slide, textLine, 0.8, 4.6 + i * .34, 11.8, .22, { fontSize: 9 });
+          addSlideText(slide, textLine, 0.8, 4.9 + i * .29, 11.8, .2, { fontSize: 9 });
         });
         addSlideText(slide, "Penjualan yang dibatalkan dan masih draft tidak masuk ke omzet maupun qty penjualan.", 0.8, 6.85, 11.8, .2, { fontSize: 8, color: "64748B", italic: true });
       }
