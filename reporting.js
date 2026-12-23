@@ -200,6 +200,12 @@
           '<div id="report-cost-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>',
           '<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-center"><div><h4 class="text-xs font-bold text-slate-700 mb-2">Cost Outbound vs Nilai PO Diterima per Gudang</h4><div class="h-64"><canvas id="report-chart-cost"></canvas></div></div><div id="report-cost-method" class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600 leading-relaxed"></div></div>',
         '</div>',
+        '<div id="report-sales-section" class="bg-white rounded-xl border border-slate-200 p-4 space-y-4 hidden">',
+          '<div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold text-sm text-slate-800">Analisa Penjualan Material</h3><p class="text-xs text-slate-500 mt-1">Hanya invoice berstatus CONFIRMED. Draft dan pembatalan tidak dihitung. Nilai penjualan dipisahkan dari Cost Outbound packing.</p></div><span class="text-[10px] rounded-full bg-rose-50 text-rose-700 px-2.5 py-1 font-semibold">SALES</span></div>',
+          '<div id="report-sales-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>',
+          '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4"><div><h4 class="text-xs font-bold text-slate-700 mb-2">Buyer Teratas</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Buyer</th><th class="p-2 text-right">Invoice</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right report-sales-money">Omzet</th></tr></thead><tbody id="report-sales-buyer-rows" class="divide-y divide-slate-100"></tbody></table></div></div><div><h4 class="text-xs font-bold text-slate-700 mb-2">Material Paling Banyak Terjual</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-right">Qty Terjual</th><th class="p-2 text-right report-sales-money">Nilai Penjualan</th></tr></thead><tbody id="report-sales-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div></div>',
+          '<p id="report-sales-method" class="text-[11px] text-slate-400"></p>',
+        '</div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Tren Inbound &amp; Outbound</h3><div class="h-64"><canvas id="report-chart-movement"></canvas></div></div>',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Paket Packing &amp; Produktivitas</h3><div class="h-64"><canvas id="report-chart-volume"></canvas></div></div>',
@@ -207,7 +213,7 @@
         '<div class="bg-white rounded-xl border border-slate-200 p-4"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-sm text-slate-800">Analisa &amp; Sinyal Operasional</h3><span class="text-[10px] text-slate-400">Dihitung otomatis dari data</span></div><div id="report-insights" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>',
         '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Perbandingan Performa Gudang</h3><div class="overflow-x-auto report-warehouse-scroll"><table class="w-full text-xs"><thead class="text-slate-400 uppercase bg-slate-50"><tr><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Inbound</th><th class="p-2 text-right">Outbound Qty</th><th class="p-2 text-right">AWB</th><th class="p-2 text-right">Paket</th><th class="p-2 text-right">Produktivitas</th><th class="p-2 text-right report-money-col">Nilai PO Datang</th><th class="p-2 text-right report-money-col">Sisa Nilai Inventori</th><th class="p-2 text-right report-money-col">Cost Outbound</th><th class="p-2 text-right report-money-col">Cost / Order</th><th class="p-2 text-right report-money-col">Cost / Paket</th><th class="p-2 text-right report-money-col">Rasio Outbound / PO</th></tr></thead><tbody id="report-warehouse-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
-          '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Top Konsumsi Material (OUT)</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Qty OUT</th></tr></thead><tbody id="report-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
+          '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Top Konsumsi Material (OUT Operasional)</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Qty OUT</th></tr></thead><tbody id="report-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Kategori Packing</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Kategori</th><th class="p-2 text-right">AWB</th><th class="p-2 text-right">Paket</th><th class="p-2 text-right report-money-col">Cost</th></tr></thead><tbody id="report-category-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
         '</div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
@@ -272,6 +278,13 @@
     var tx = byDateRows(db.transactionLogs, "Date", from, to, ["Origin WH ID", "Dest WH ID"]);
     var packs = byDateRows(db.packLogs, "Date", from, to, ["Warehouse ID"]);
     var prod = byDateRows(db.productivityLogs, "Date", from, to, ["Warehouse ID"]);
+    var salesHeaders = (db.salesHeaders || []).filter(function (x) {
+      return inRange(x["Date"], from, to) && (!wh || x["Warehouse ID"] === wh) && String(x["Status"] || "").toUpperCase() === "CONFIRMED";
+    });
+    var saleNoSet = {};
+    salesHeaders.forEach(function (x) { saleNoSet[String(x["Sales No"] || "")] = x; });
+    var salesDetails = (db.salesDetails || []).filter(function (x) { return !!saleNoSet[String(x["Sales No"] || "")]; });
+    var salesPayments = (db.salesPayments || []).filter(function (x) { return !!saleNoSet[String(x["Sales No"] || "")]; });
     var pos = (db.purchaseOrders || []).filter(function (p) {
       return inRange(p["Order Date"], from, to) && (!wh || p["Destination WH ID"] === wh);
     });
@@ -294,15 +307,15 @@
         totalProdPcs += n(p["Qty Pcs"]);
       }
     });
-    var movement = { inboundQty: 0, outboundQty: 0, transferQty: 0, adjustmentQty: 0, inboundCount: 0, outboundCount: 0 };
+    var movement = { inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, transferQty: 0, adjustmentQty: 0, inboundCount: 0, outboundCount: 0 };
     var byDay = {};
-    rangeDays(from, to).forEach(function (d) { byDay[d] = { date: d, inboundQty: 0, outboundQty: 0, packages: 0, productivityPackages: 0 }; });
+    rangeDays(from, to).forEach(function (d) { byDay[d] = { date: d, inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, packages: 0, productivityPackages: 0 }; });
     var whStats = {};
     function whStat(id) {
       id = id || "—";
       if (!whStats[id]) {
         var nameRow = (db.warehouses || []).find(function (w) { return w["Warehouse ID"] === id; });
-        whStats[id] = { warehouseId: id, warehouseName: nameRow ? (nameRow["Warehouse Name"] || id) : id, inboundQty: 0, outboundQty: 0, awbCount: 0, packages: 0, productivityPackages: 0, packingCost: 0, poReceivedValueRp: 0, inventoryValueRp: 0, costPerOrderRp: null, costPerPackageRp: null, outboundCostToPoPct: null };
+        whStats[id] = { warehouseId: id, warehouseName: nameRow ? (nameRow["Warehouse Name"] || id) : id, inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, awbCount: 0, packages: 0, productivityPackages: 0, packingCost: 0, poReceivedValueRp: 0, inventoryValueRp: 0, costPerOrderRp: null, costPerPackageRp: null, outboundCostToPoPct: null };
       }
       return whStats[id];
     }
@@ -318,9 +331,18 @@
         whStat(t["Dest WH ID"]).inboundQty += qty;
         if (byDay[ds]) byDay[ds].inboundQty += qty;
       } else if (type === "OUT" && (!wh || t["Origin WH ID"] === wh)) {
+        var isSaleOut = String(t["Transaction Category"] || "").trim().toUpperCase() === "PENJUALAN";
         movement.outboundQty += qty; movement.outboundCount++;
         whStat(t["Origin WH ID"]).outboundQty += qty;
-        if (byDay[ds]) byDay[ds].outboundQty += qty;
+        if (isSaleOut) {
+          movement.salesOutboundQty += qty;
+          whStat(t["Origin WH ID"]).salesOutboundQty += qty;
+          if (byDay[ds]) { byDay[ds].outboundQty += qty; byDay[ds].salesOutboundQty += qty; }
+        } else {
+          movement.operationalOutboundQty += qty;
+          whStat(t["Origin WH ID"]).operationalOutboundQty += qty;
+          if (byDay[ds]) { byDay[ds].outboundQty += qty; byDay[ds].operationalOutboundQty += qty; }
+        }
       } else if (type === "TRANSFER" && (!wh || t["Origin WH ID"] === wh || t["Dest WH ID"] === wh)) {
         movement.transferQty += qty;
       } else if (type === "ADJUSTMENT" && (!wh || t["Origin WH ID"] === wh || t["Dest WH ID"] === wh)) {
@@ -360,11 +382,35 @@
     var topMaterials = {};
     tx.forEach(function (t) {
       if (String(t["Trx Type"] || "").toUpperCase() !== "OUT") return;
+      if (String(t["Transaction Category"] || "").trim().toUpperCase() === "PENJUALAN") return;
       var id = t["Material ID"] || "—", whId = t["Origin WH ID"] || "—";
       var key = id + "||" + whId;
       if (!topMaterials[key]) topMaterials[key] = { materialId: id, materialName: t["Material Name"] || id, warehouseId: whId, qtyOut: 0 };
       topMaterials[key].qtyOut += n(t["Qty"]);
     });
+    var salesByBuyerMap = {}, salesMaterialMap = {};
+    var salesRevenueRp = 0, salesPaidRp = 0, salesBalanceRp = 0, salesQty = 0, salesHppRp = 0;
+    salesHeaders.forEach(function (x) {
+      var buyer = String(x["Buyer Name"] || "Buyer tidak diketahui");
+      if (!salesByBuyerMap[buyer]) salesByBuyerMap[buyer] = { buyerName: buyer, invoiceCount: 0, qtySold: 0, revenueRp: 0 };
+      salesByBuyerMap[buyer].invoiceCount++;
+      salesByBuyerMap[buyer].revenueRp += n(x["Total (Rp)"]);
+      salesRevenueRp += n(x["Total (Rp)"]); salesPaidRp += n(x["Paid (Rp)"]); salesBalanceRp += n(x["Balance (Rp)"]);
+    });
+    salesDetails.forEach(function (x) {
+      var sale = saleNoSet[String(x["Sales No"] || "")];
+      var id = String(x["Material ID"] || "—"), key = id + "||" + String(sale["Warehouse ID"] || "—");
+      var qty = n(x["Qty"]), lineSubtotal = n(x["Subtotal (Rp)"]), lineHpp = n(x["Total Cost Snapshot (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
+      var saleSubtotal = n(sale["Subtotal (Rp)"]), saleDiscount = n(sale["Discount (Rp)"]);
+      var netLineRevenue = saleSubtotal > 0 ? lineSubtotal * Math.max(0, saleSubtotal - saleDiscount) / saleSubtotal : 0;
+      salesQty += qty; salesHppRp += lineHpp; salesByBuyerMap[buyer].qtySold += qty;
+      if (!salesMaterialMap[key]) salesMaterialMap[key] = { materialId: id, materialName: x["Material Name"] || id, warehouseId: sale["Warehouse ID"] || "—", qtySold: 0, revenueRp: 0 };
+      salesMaterialMap[key].qtySold += qty; salesMaterialMap[key].revenueRp += netLineRevenue;
+    });
+    var salesGrossMarginRp = salesRevenueRp - salesHppRp;
+    var salesSummary = { invoiceCount: salesHeaders.length, qtySold: salesQty, revenueRp: salesRevenueRp, paidRp: salesPaidRp, balanceRp: salesBalanceRp, hppRp: salesHppRp, grossMarginRp: salesGrossMarginRp, grossMarginPct: salesRevenueRp > 0 ? (salesGrossMarginRp / salesRevenueRp) * 100 : null };
+    var salesByBuyer = Object.keys(salesByBuyerMap).map(function (k) { return salesByBuyerMap[k]; }).sort(function (a, b) { return b.revenueRp - a.revenueRp; });
+    var topSalesMaterials = Object.keys(salesMaterialMap).map(function (k) { return salesMaterialMap[k]; }).sort(function (a, b) { return b.qtySold - a.qtySold; }).slice(0, 10);
     var poStatuses = { OPEN: 0, APPROVED: 0, PARTIAL: 0, COMPLETED: 0, CANCELLED: 0 };
     (db.purchaseOrders || []).forEach(function (p) {
       if (wh && p["Destination WH ID"] !== wh) return;
@@ -433,6 +479,8 @@
     return {
       startDate: from, endDate: to, warehouseId: wh || "ALL",
       transactions: tx, packLogs: packs, productivityLogs: prod, purchaseOrders: pos, newCases: casesNew,
+      salesHeaders: salesHeaders, salesDetails: salesDetails, salesPayments: salesPayments,
+      salesSummary: salesSummary, salesByBuyer: salesByBuyer, topSalesMaterials: topSalesMaterials,
       metrics: {
         movement: movement, totalAWB: totalAwb, totalPackages: totalPackages, totalPackingCost: totalPackingCost,
         totalOutboundCost: totalPackingCost, poReceivedValueRp: totalPoReceivedValueRp,
@@ -451,7 +499,10 @@
       topCategories: Object.keys(categoryMap).map(function (k) { return categoryMap[k]; }).sort(function (a, b) { return b.packages - a.packages; }).slice(0, 10),
       byRole: roleRows, dailyTrend: Object.keys(byDay).map(function (k) { return byDay[k]; }),
       previousRange: previousRange(from, to, $("report-period").value),
-      visibility: { financial: typeof canSeeNominal === "function" ? canSeeNominal() : true }
+      visibility: {
+        financial: typeof canSeeNominal === "function" ? canSeeNominal() : true,
+        sales: typeof can === "function" ? can("sales", "r") : true
+      }
     };
   }
 
@@ -497,9 +548,12 @@
     current.changes = {
       inbound: compareMetric(current.metrics.movement.inboundQty, previous.metrics.movement.inboundQty),
       outbound: compareMetric(current.metrics.movement.outboundQty, previous.metrics.movement.outboundQty),
+      outboundOperational: compareMetric(current.metrics.movement.operationalOutboundQty, previous.metrics.movement.operationalOutboundQty),
+      outboundSales: compareMetric(current.metrics.movement.salesOutboundQty, previous.metrics.movement.salesOutboundQty),
       packages: compareMetric(current.metrics.totalPackages, previous.metrics.totalPackages),
       productivity: compareMetric(current.metrics.productivityPackages, previous.metrics.productivityPackages),
       packingCost: current.visibility.financial ? compareMetric(current.metrics.totalPackingCost, previous.metrics.totalPackingCost) : null,
+      salesRevenue: current.visibility.financial ? compareMetric(current.salesSummary.revenueRp, previous.salesSummary.revenueRp) : null,
       outboundCost: current.visibility.financial ? compareMetric(current.metrics.totalOutboundCost, previous.metrics.totalOutboundCost) : null,
       poReceivedValue: current.visibility.financial ? compareMetric(current.metrics.poReceivedValueRp, previous.metrics.poReceivedValueRp) : null
     };
@@ -523,7 +577,8 @@
     $("report-wh-label").textContent = r.warehouseId === "ALL" ? "Semua Gudang" : "Gudang " + r.warehouseId;
     var cards = [
       kpi("Inbound Qty", fmt(m.movement.inboundQty), changes.inbound, "Transaksi IN"),
-      kpi("Outbound Qty", fmt(m.movement.outboundQty), changes.outbound, "Transaksi OUT"),
+      kpi("OUT Operasional", fmt(m.movement.operationalOutboundQty), changes.outboundOperational, "Pemakaian gudang, tidak termasuk penjualan", true),
+      kpi("OUT Penjualan", fmt(m.movement.salesOutboundQty), changes.outboundSales, "Pengeluaran untuk buyer"),
       kpi("Paket Packing", fmt(m.totalPackages), changes.packages, fmt(m.totalAWB) + " AWB"),
       kpi("Produktivitas Admin Print", fmt(m.productivityPackages) + " pkt", changes.productivity, fmt(m.productivityPcs) + " pcs")
     ];
@@ -547,9 +602,31 @@
         "<p><strong>Cost per Order</strong> = Total Cost Outbound dibagi jumlah AWB unik.</p>" +
         "<p class=\"mt-1\"><strong>Cost per Paket</strong> = Total Cost Outbound dibagi jumlah Qty Paket.</p>" +
         "<p class=\"mt-1\"><strong>Rasio Outbound / PO</strong> = biaya packing outbound dibagi nilai barang PO yang diterima pada periode yang sama.</p>" +
-        "<p class=\"mt-2 text-slate-500\">Rasio PO adalah indikator pembanding pembelian terhadap aktivitas packing, bukan HPP material per paket. PO menambah persediaan dan material dapat dipakai pada periode berbeda.</p>";
+        "<p class=\"mt-2 text-slate-500\">Rasio PO adalah indikator pembanding pembelian terhadap aktivitas packing, bukan HPP material per paket. PO menambah persediaan dan material dapat dipakai pada periode berbeda.</p>" +
+        "<p class=\"mt-2 font-semibold text-rose-700\">OUT kategori PENJUALAN tidak dimasukkan ke Cost Outbound packing maupun HPP pemakaian operasional.</p>";
     }
-    document.querySelectorAll("#tab-reports .report-money-col").forEach(function (el) { el.classList.toggle("hidden", !vis); });
+    var salesSection = $("report-sales-section");
+    if (salesSection) salesSection.classList.toggle("hidden", !r.visibility.sales);
+    if (r.visibility.sales) {
+      var ss = r.salesSummary;
+      var salesCards = [
+        kpi("Invoice Confirmed", fmt(ss.invoiceCount), null, "Draft dan cancelled dikecualikan"),
+        kpi("Qty Terjual", fmt(ss.qtySold), null, "Material keluar untuk buyer"),
+        kpi("Omzet Penjualan", vis ? money(ss.revenueRp) : "Disamarkan", vis ? changes.salesRevenue : null, "Total invoice confirmed"),
+        kpi("Total HPP Penjualan", vis ? money(ss.hppRp) : "Disamarkan", null, "Snapshot biaya material terjual"),
+        kpi("Margin Kotor", vis ? money(ss.grossMarginRp) : "Disamarkan", null, ss.grossMarginPct === null ? "Persentase belum tersedia" : ratioFmt(ss.grossMarginPct) + " dari omzet"),
+        kpi("Sisa Tagihan", vis ? money(ss.balanceRp) : "Disamarkan", null, "Posisi tagihan invoice confirmed")
+      ];
+      $("report-sales-kpis").innerHTML = salesCards.join("");
+      tableRows("report-sales-buyer-rows", r.salesByBuyer.map(function (x) {
+        return "<tr><td class=\"p-2 font-semibold\">" + escHtml(x.buyerName) + "</td><td class=\"p-2 text-right\">" + fmt(x.invoiceCount) + "</td><td class=\"p-2 text-right\">" + fmt(x.qtySold) + "</td><td class=\"p-2 text-right report-sales-money\">" + (vis ? money(x.revenueRp) : "—") + "</td></tr>";
+      }), 4);
+      tableRows("report-sales-material-rows", r.topSalesMaterials.map(function (x) {
+        return "<tr><td class=\"p-2 font-semibold\">" + escHtml(x.materialName) + "<div class=\"text-[10px] text-slate-400\">" + escHtml(x.materialId) + " · " + escHtml(x.warehouseId) + "</div></td><td class=\"p-2 text-right\">" + fmt(x.qtySold) + "</td><td class=\"p-2 text-right report-sales-money\">" + (vis ? money(x.revenueRp) : "—") + "</td></tr>";
+      }), 3);
+      $("report-sales-method").textContent = "Omzet dihitung dari invoice CONFIRMED setelah diskon. Total HPP dihitung dari snapshot HPP per SKU saat draft dibuat; margin kotor = omzet bersih dikurangi total HPP. Draft dan CANCELLED dikecualikan. OUT penjualan tetap mengurangi stok, tetapi tidak dicampurkan ke konsumsi operasional maupun Cost Outbound packing.";
+    }
+    document.querySelectorAll("#tab-reports .report-money-col, #tab-reports .report-sales-money").forEach(function (el) { el.classList.toggle("hidden", !vis); });
     renderCharts(r);
     $("report-insights").innerHTML = r.insights.map(function (x) {
       var style = x.level === "warning" ? "border-amber-200 bg-amber-50" : x.level === "success" ? "border-emerald-200 bg-emerald-50" : "border-blue-100 bg-blue-50";
@@ -578,11 +655,14 @@
       return '<div class="rounded-lg bg-slate-50 border border-slate-100 p-3"><p class="text-[10px] text-slate-400">' + escHtml(x[0]) + '</p><p class="text-lg font-bold text-slate-800 mt-1">' + fmt(x[1]) + "</p></div>";
     }).join("");
     var notes = [
-      "Semua perhitungan dilakukan di frontend dari dataset aktif yang dimuat melalui jalur GET ?only= yang sudah tersedia pada aplikasi. Tidak ada action backend baru.",
+      "Perhitungan laporan tetap dilakukan di frontend dari dataset aktif. Data penjualan dimuat melalui key GET salesHeaders, salesDetails, dan salesPayments; pencatatan penjualan memakai action Apps Script khusus.",
       "Data yang sudah dipindahkan ke sheet arsip hanya ikut jika endpoint data WMS saat ini memang mengembalikannya. Laporan ini tidak menggabungkan arsip secara terpisah.",
       "SKU, status critical/reorder, dan valuasi inventory adalah posisi saat laporan dibuat, bukan saldo historis pada akhir bulan.",
       "Produktivitas paket memakai entri peran Admin Print sebagai titik awal pipeline. Rekap peran lain ditampilkan terpisah dan tidak dijumlahkan ulang sebagai paket unik.",
       "Total Cost Outbound memakai Total Packing Cost (Rp) yang tercatat pada Pack Log; tidak memasukkan biaya lain yang tidak tersimpan di Pack Log.",
+      "OUT total tetap mencakup semua pergerakan stok; OUT Operasional dan OUT Penjualan ditampilkan terpisah. Transaksi historis yang belum memiliki kategori diperlakukan sebagai OUT Operasional.",
+      "OUT Penjualan tidak masuk ke Avg/Hari, Estimasi/Bulan, forecast pemakaian, HPP konsumsi operasional, maupun Cost Outbound packing.",
+      "Omzet dan qty penjualan hanya menghitung invoice CONFIRMED; DRAFT dan CANCELLED dikecualikan. Diskon invoice dialokasikan proporsional pada material terjual.",
       "Cost per Order dihitung dari total cost outbound dibagi AWB unik, sedangkan Cost per Paket dibagi Qty Paket.",
       "Nilai PO diterima dihitung per transaksi IN yang Reference No-nya cocok dengan nomor PO, dikalikan Landed Unit Cost; penerimaan parsial dihitung per kejadian, bukan memakai Qty Received kumulatif.",
       "Rasio Cost Outbound / PO adalah indikator perbandingan biaya packing terhadap pembelian PO yang diterima pada periode sama, bukan HPP konsumsi material per paket karena PO dapat menambah stok untuk periode berikutnya."
@@ -603,7 +683,8 @@
       type: "line",
       data: { labels: labels, datasets: [
         { label: "Inbound", data: rows.map(function (x) { return x.inboundQty; }), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,.08)", tension: .25 },
-        { label: "Outbound", data: rows.map(function (x) { return x.outboundQty; }), borderColor: "#dc2626", backgroundColor: "rgba(220,38,38,.08)", tension: .25 }
+        { label: "OUT Operasional", data: rows.map(function (x) { return x.operationalOutboundQty; }), borderColor: "#dc2626", backgroundColor: "rgba(220,38,38,.08)", tension: .25 },
+        { label: "OUT Penjualan", data: rows.map(function (x) { return x.salesOutboundQty; }), borderColor: "#be185d", backgroundColor: "rgba(190,24,93,.08)", tension: .25 }
       ] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true } } }
     });
@@ -695,7 +776,9 @@
         { Indikator: "Periode", Nilai: r.startDate + " s.d. " + r.endDate },
         { Indikator: "Gudang", Nilai: r.warehouseId },
         { Indikator: "Inbound Qty", Nilai: m.movement.inboundQty },
-        { Indikator: "Outbound Qty", Nilai: m.movement.outboundQty },
+        { Indikator: "Outbound Qty Total", Nilai: m.movement.outboundQty },
+        { Indikator: "OUT Operasional", Nilai: m.movement.operationalOutboundQty },
+        { Indikator: "OUT Penjualan", Nilai: m.movement.salesOutboundQty },
         { Indikator: "Transfer Qty", Nilai: m.movement.transferQty },
         { Indikator: "Adjustment Qty", Nilai: m.movement.adjustmentQty },
         { Indikator: "AWB", Nilai: m.totalAWB },
@@ -711,6 +794,18 @@
         { Indikator: "SKU saat ini", Nilai: r.inventoryNow.skuCount },
         { Indikator: "SKU Critical saat ini", Nilai: r.inventoryNow.criticalCount }
       ];
+      if (r.visibility.sales) {
+        summary.push({ Indikator: "Invoice Penjualan Confirmed", Nilai: r.salesSummary.invoiceCount });
+        summary.push({ Indikator: "Qty Material Terjual", Nilai: r.salesSummary.qtySold });
+      }
+      if (vis && r.visibility.sales) {
+        summary.push({ Indikator: "Omzet Penjualan (Confirmed)", Nilai: r.salesSummary.revenueRp });
+        summary.push({ Indikator: "Pembayaran Penjualan", Nilai: r.salesSummary.paidRp });
+        summary.push({ Indikator: "Sisa Tagihan Penjualan", Nilai: r.salesSummary.balanceRp });
+        summary.push({ Indikator: "Total HPP Penjualan", Nilai: r.salesSummary.hppRp });
+        summary.push({ Indikator: "Margin Kotor Penjualan", Nilai: r.salesSummary.grossMarginRp });
+        summary.push({ Indikator: "Margin Kotor Penjualan (%)", Nilai: r.salesSummary.grossMarginPct });
+      }
       if (vis) {
         summary.push({ Indikator: "Total Cost Outbound", Nilai: m.totalOutboundCost });
         summary.push({ Indikator: "Cost per Order / AWB", Nilai: m.costPerOrderRp });
@@ -728,6 +823,13 @@
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.byRole), "Produktivitas Role");
       if (vis) XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.purchaseOrders), "Detail PO");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.transactions), "Detail Transaksi");
+      if (r.visibility.sales) {
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesHeaders, vis)), "Invoice Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesDetails, vis)), "Detail Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesPayments, vis)), "Pembayaran Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesByBuyer, vis)), "Penjualan per Buyer");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.topSalesMaterials, vis)), "Top Material Terjual");
+      }
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.packLogs, vis)), "Detail Packing");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.productivityLogs), "Detail Produktivitas");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.newCases, vis)), "Detail Case");
@@ -738,7 +840,7 @@
   window.exportReportCsv = function () {
     var r = state.report;
     if (!r) return toast("Generate laporan terlebih dahulu.", "info");
-    var keys = ["Trx ID", "Date", "Trx Type", "Origin WH ID", "Dest WH ID", "Material ID", "Material Name", "Qty", "Reference No", "Operator"];
+    var keys = ["Trx ID", "Date", "Trx Type", "Transaction Category", "Buyer", "Origin WH ID", "Dest WH ID", "Material ID", "Material Name", "Qty", "Reference No", "Operator"];
     var rows = [keys].concat(r.transactions.map(function (x) { return keys.map(function (k) { return x[k] == null ? "" : x[k]; }); }));
     var csv = rows.map(function (row) { return row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
     var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
@@ -796,8 +898,8 @@
 
       slide = pptx.addSlide(); pptHeader(slide, "Executive Summary", sub, pptx);
       var items = [
-        ["Inbound Qty", fmt(move.inboundQty)], ["Outbound Qty", fmt(move.outboundQty)],
-        ["Paket Packing", fmt(m.totalPackages)], ["Produktivitas Admin Print", fmt(m.productivityPackages) + " pkt"]
+        ["Inbound Qty", fmt(move.inboundQty)], ["OUT Operasional", fmt(move.operationalOutboundQty)],
+        ["OUT Penjualan", fmt(move.salesOutboundQty)], ["Paket Packing", fmt(m.totalPackages)]
       ];
       items.forEach(function (x, i) { pptCard(slide, 0.65 + (i % 2) * 6.1, 1.4 + Math.floor(i / 2) * 1.35, 5.75, x[0], x[1], pptx); });
       addSlideText(slide, "Perbandingan dengan " + r.previousStartDate + " s.d. " + r.previousEndDate, 0.75, 4.4, 11.8, 0.25, { fontSize: 11, bold: true });
@@ -823,6 +925,25 @@
       }
       addSlideText(slide, "Kategori packing terbanyak", 0.8, 4.7, 5, 0.3, { fontSize: 13, bold: true });
       r.topCategories.slice(0, 5).forEach(function (x, i) { addSlideText(slide, x.category + " — " + fmt(x.packages) + " paket", 0.85, 5.1 + i * 0.32, 6.2, 0.22, { fontSize: 9 }); });
+
+      if (r.visibility.sales) {
+        slide = pptx.addSlide(); pptHeader(slide, "Penjualan Material", sub, pptx);
+        pptCard(slide, 0.65, 1.35, 3.85, "Invoice Confirmed", fmt(r.salesSummary.invoiceCount), pptx);
+        pptCard(slide, 4.75, 1.35, 3.85, "Qty Terjual", fmt(r.salesSummary.qtySold), pptx);
+        if (r.visibility.financial) {
+          pptCard(slide, 8.85, 1.35, 3.85, "Omzet Penjualan", money(r.salesSummary.revenueRp), pptx);
+          pptCard(slide, 0.65, 2.75, 3.85, "Total HPP", money(r.salesSummary.hppRp), pptx);
+          pptCard(slide, 4.75, 2.75, 3.85, "Margin Kotor", money(r.salesSummary.grossMarginRp), pptx);
+          addSlideText(slide, "Sudah dibayar: " + money(r.salesSummary.paidRp) + " | Sisa tagihan: " + money(r.salesSummary.balanceRp), 0.8, 4.05, 11.8, .3, { fontSize: 10, bold: true, color: "475569" });
+        }
+        addSlideText(slide, "Buyer teratas", 0.75, 4.5, 5, .25, { fontSize: 12, bold: true });
+        r.salesByBuyer.slice(0, 6).forEach(function (x, i) {
+          var textLine = x.buyerName + " — " + fmt(x.invoiceCount) + " invoice — " + fmt(x.qtySold) + " qty";
+          if (r.visibility.financial) textLine += " — " + money(x.revenueRp);
+          addSlideText(slide, textLine, 0.8, 4.9 + i * .29, 11.8, .2, { fontSize: 9 });
+        });
+        addSlideText(slide, "Penjualan yang dibatalkan dan masih draft tidak masuk ke omzet maupun qty penjualan.", 0.8, 6.85, 11.8, .2, { fontSize: 8, color: "64748B", italic: true });
+      }
 
       slide = pptx.addSlide(); pptHeader(slide, "Performa Antar Gudang", sub, pptx);
       var wlist = r.warehousePerformance.slice(0, 8);
