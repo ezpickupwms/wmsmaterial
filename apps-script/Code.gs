@@ -319,7 +319,7 @@ const SHEET_HEADERS = {
   [SHEETS.SALES_HEADER]: ["Sales No", "Invoice No", "Date", "Warehouse ID", "Buyer ID", "Buyer Name", "Buyer Address", "Buyer Contact", "Status", "Payment Status", "Subtotal (Rp)", "Discount (Rp)", "Total (Rp)", "Paid (Rp)", "Balance (Rp)", "Notes", "Created By", "Created At", "Confirmed By", "Confirmed At", "Cancelled By", "Cancelled At", "Client Request ID"],
   [SHEETS.SALES_DETAIL]: ["Sales No", "Line No", "Material ID", "Material Name", "UOM", "Qty", "Selling Price (Rp)", "Subtotal (Rp)", "Unit Cost Snapshot (Rp)", "Total Cost Snapshot (Rp)"],
   [SHEETS.SALES_BUYER]: ["Buyer ID", "Buyer Name", "Address", "Contact", "Email", "Status", "Created At", "Created By"],
-  [SHEETS.SALES_PAYMENT]: ["Payment ID", "Sales No", "Invoice No", "Payment Date", "Amount (Rp)", "Payment Method", "Reference", "Notes", "Recorded By", "Recorded At"],
+  [SHEETS.SALES_PAYMENT]: ["Payment ID", "Sales No", "Invoice No", "Payment Date", "Amount (Rp)", "Payment Method", "Reference", "Notes", "Recorded By", "Recorded At", "Payment Request ID"],
   [SHEETS.PURCHASE_ORDER]: ["PO Number", "Destination WH ID", "Supplier ID", "Supplier Name", "Material ID", "Order Date", "Expected Date", "Actual Date", "Waktu Diterima", "Qty Ordered", "Qty Approved", "Qty Received", "PO Status", "Delivery Performance", "Harga Satuan (Rp)", "Diskon (Rp)", "Ongkir (Rp)", "Landed Unit Cost (Rp)"],
   [SHEETS.PACK_CATEGORIES]: ["Warehouse ID", "Pack Category Code", "Pack Size Name", "Dimensions (L x W x H cm)", "Max Volumetric Weight (kg)", "Default Primary Material ID", "Material lainnya", "Target Merchant / Product Type", "Total Material Cost (Rp)"],
   [SHEETS.BOM_RECIPE]: ["Warehouse ID", "Pack Category Code", "Material ID", "Material Name", "qty", "konversi UOM", "konversi unit cost", "Usage Qty", "UOM", "Subtotal Cost"],
@@ -1238,6 +1238,11 @@ function handleConfirmSale(payload, session) {
 }
 
 function handleAddSalePayment(payload, session) {
+  const requestId = String(payload.clientRequestId || "").trim();
+  if (requestId) {
+    const prior = sheetToJson(SHEETS.SALES_PAYMENT).find(x => String(x["Payment Request ID"] || "") === requestId);
+    if (prior) return createJsonResponse({ success: true, duplicate: true, paymentId: prior["Payment ID"], paymentStatus: "RECORDED", message: "Pembayaran ini sudah tercatat sebelumnya." });
+  }
   const sale = findSaleByNo_(payload.salesNo);
   if (!sale) return createJsonResponse({ success: false, message: "Nomor penjualan tidak ditemukan." });
   if (String(sale["Status"]).toUpperCase() !== "CONFIRMED") return createJsonResponse({ success: false, message: "Pembayaran hanya dapat dicatat untuk penjualan yang sudah dikonfirmasi." });
@@ -1256,7 +1261,7 @@ function handleAddSalePayment(payload, session) {
     "Payment ID": paymentId, "Sales No": sale["Sales No"], "Invoice No": sale["Invoice No"],
     "Payment Date": payload.paymentDate || Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd"),
     "Amount (Rp)": amount, "Payment Method": payload.paymentMethod || "TRANSFER",
-    "Reference": payload.reference || "", "Notes": payload.notes || "", "Recorded By": operator, "Recorded At": now
+    "Reference": payload.reference || "", "Notes": payload.notes || "", "Recorded By": operator, "Recorded At": now, "Payment Request ID": requestId
   }]);
   const newPaid = paid + amount;
   const newBalance = Math.max(0, total - newPaid);
