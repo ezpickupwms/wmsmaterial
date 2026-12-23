@@ -200,6 +200,12 @@
           '<div id="report-cost-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>',
           '<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-center"><div><h4 class="text-xs font-bold text-slate-700 mb-2">Cost Outbound vs Nilai PO Diterima per Gudang</h4><div class="h-64"><canvas id="report-chart-cost"></canvas></div></div><div id="report-cost-method" class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600 leading-relaxed"></div></div>',
         '</div>',
+        '<div id="report-sales-section" class="bg-white rounded-xl border border-slate-200 p-4 space-y-4 hidden">',
+          '<div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold text-sm text-slate-800">Analisa Penjualan Material</h3><p class="text-xs text-slate-500 mt-1">Hanya invoice berstatus CONFIRMED. Draft dan pembatalan tidak dihitung. Nilai penjualan dipisahkan dari Cost Outbound packing.</p></div><span class="text-[10px] rounded-full bg-rose-50 text-rose-700 px-2.5 py-1 font-semibold">SALES</span></div>',
+          '<div id="report-sales-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>',
+          '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4"><div><h4 class="text-xs font-bold text-slate-700 mb-2">Buyer Teratas</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Buyer</th><th class="p-2 text-right">Invoice</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right report-sales-money">Omzet</th></tr></thead><tbody id="report-sales-buyer-rows" class="divide-y divide-slate-100"></tbody></table></div></div><div><h4 class="text-xs font-bold text-slate-700 mb-2">Material Paling Banyak Terjual</h4><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-400"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-right">Qty Terjual</th><th class="p-2 text-right report-sales-money">Nilai Penjualan</th></tr></thead><tbody id="report-sales-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div></div>',
+          '<p id="report-sales-method" class="text-[11px] text-slate-400"></p>',
+        '</div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Tren Inbound &amp; Outbound</h3><div class="h-64"><canvas id="report-chart-movement"></canvas></div></div>',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Paket Packing &amp; Produktivitas</h3><div class="h-64"><canvas id="report-chart-volume"></canvas></div></div>',
@@ -272,6 +278,13 @@
     var tx = byDateRows(db.transactionLogs, "Date", from, to, ["Origin WH ID", "Dest WH ID"]);
     var packs = byDateRows(db.packLogs, "Date", from, to, ["Warehouse ID"]);
     var prod = byDateRows(db.productivityLogs, "Date", from, to, ["Warehouse ID"]);
+    var salesHeaders = (db.salesHeaders || []).filter(function (x) {
+      return inRange(x["Date"], from, to) && (!wh || x["Warehouse ID"] === wh) && String(x["Status"] || "").toUpperCase() === "CONFIRMED";
+    });
+    var saleNoSet = {};
+    salesHeaders.forEach(function (x) { saleNoSet[String(x["Sales No"] || "")] = x; });
+    var salesDetails = (db.salesDetails || []).filter(function (x) { return !!saleNoSet[String(x["Sales No"] || "")]; });
+    var salesPayments = (db.salesPayments || []).filter(function (x) { return !!saleNoSet[String(x["Sales No"] || "")]; });
     var pos = (db.purchaseOrders || []).filter(function (p) {
       return inRange(p["Order Date"], from, to) && (!wh || p["Destination WH ID"] === wh);
     });
@@ -294,15 +307,15 @@
         totalProdPcs += n(p["Qty Pcs"]);
       }
     });
-    var movement = { inboundQty: 0, outboundQty: 0, transferQty: 0, adjustmentQty: 0, inboundCount: 0, outboundCount: 0 };
+    var movement = { inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, transferQty: 0, adjustmentQty: 0, inboundCount: 0, outboundCount: 0 };
     var byDay = {};
-    rangeDays(from, to).forEach(function (d) { byDay[d] = { date: d, inboundQty: 0, outboundQty: 0, packages: 0, productivityPackages: 0 }; });
+    rangeDays(from, to).forEach(function (d) { byDay[d] = { date: d, inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, packages: 0, productivityPackages: 0 }; });
     var whStats = {};
     function whStat(id) {
       id = id || "—";
       if (!whStats[id]) {
         var nameRow = (db.warehouses || []).find(function (w) { return w["Warehouse ID"] === id; });
-        whStats[id] = { warehouseId: id, warehouseName: nameRow ? (nameRow["Warehouse Name"] || id) : id, inboundQty: 0, outboundQty: 0, awbCount: 0, packages: 0, productivityPackages: 0, packingCost: 0, poReceivedValueRp: 0, inventoryValueRp: 0, costPerOrderRp: null, costPerPackageRp: null, outboundCostToPoPct: null };
+        whStats[id] = { warehouseId: id, warehouseName: nameRow ? (nameRow["Warehouse Name"] || id) : id, inboundQty: 0, outboundQty: 0, operationalOutboundQty: 0, salesOutboundQty: 0, awbCount: 0, packages: 0, productivityPackages: 0, packingCost: 0, poReceivedValueRp: 0, inventoryValueRp: 0, costPerOrderRp: null, costPerPackageRp: null, outboundCostToPoPct: null };
       }
       return whStats[id];
     }
@@ -318,9 +331,18 @@
         whStat(t["Dest WH ID"]).inboundQty += qty;
         if (byDay[ds]) byDay[ds].inboundQty += qty;
       } else if (type === "OUT" && (!wh || t["Origin WH ID"] === wh)) {
+        var isSaleOut = String(t["Transaction Category"] || "").trim().toUpperCase() === "PENJUALAN";
         movement.outboundQty += qty; movement.outboundCount++;
         whStat(t["Origin WH ID"]).outboundQty += qty;
-        if (byDay[ds]) byDay[ds].outboundQty += qty;
+        if (isSaleOut) {
+          movement.salesOutboundQty += qty;
+          whStat(t["Origin WH ID"]).salesOutboundQty += qty;
+          if (byDay[ds]) { byDay[ds].outboundQty += qty; byDay[ds].salesOutboundQty += qty; }
+        } else {
+          movement.operationalOutboundQty += qty;
+          whStat(t["Origin WH ID"]).operationalOutboundQty += qty;
+          if (byDay[ds]) { byDay[ds].outboundQty += qty; byDay[ds].operationalOutboundQty += qty; }
+        }
       } else if (type === "TRANSFER" && (!wh || t["Origin WH ID"] === wh || t["Dest WH ID"] === wh)) {
         movement.transferQty += qty;
       } else if (type === "ADJUSTMENT" && (!wh || t["Origin WH ID"] === wh || t["Dest WH ID"] === wh)) {
@@ -360,11 +382,31 @@
     var topMaterials = {};
     tx.forEach(function (t) {
       if (String(t["Trx Type"] || "").toUpperCase() !== "OUT") return;
+      if (String(t["Transaction Category"] || "").trim().toUpperCase() === "PENJUALAN") return;
       var id = t["Material ID"] || "—", whId = t["Origin WH ID"] || "—";
       var key = id + "||" + whId;
       if (!topMaterials[key]) topMaterials[key] = { materialId: id, materialName: t["Material Name"] || id, warehouseId: whId, qtyOut: 0 };
       topMaterials[key].qtyOut += n(t["Qty"]);
     });
+    var salesByBuyerMap = {}, salesMaterialMap = {};
+    var salesRevenueRp = 0, salesPaidRp = 0, salesBalanceRp = 0, salesQty = 0;
+    salesHeaders.forEach(function (x) {
+      var buyer = String(x["Buyer Name"] || "Buyer tidak diketahui");
+      if (!salesByBuyerMap[buyer]) salesByBuyerMap[buyer] = { buyerName: buyer, invoiceCount: 0, qtySold: 0, revenueRp: 0 };
+      salesByBuyerMap[buyer].invoiceCount++;
+      salesRevenueRp += n(x["Total (Rp)"]); salesPaidRp += n(x["Paid (Rp)"]); salesBalanceRp += n(x["Balance (Rp)"]);
+    });
+    salesDetails.forEach(function (x) {
+      var sale = saleNoSet[String(x["Sales No"] || "")];
+      var id = String(x["Material ID"] || "—"), key = id + "||" + String(sale["Warehouse ID"] || "—");
+      var qty = n(x["Qty"]), revenue = n(x["Subtotal (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
+      salesQty += qty; salesByBuyerMap[buyer].qtySold += qty; salesByBuyerMap[buyer].revenueRp += revenue;
+      if (!salesMaterialMap[key]) salesMaterialMap[key] = { materialId: id, materialName: x["Material Name"] || id, warehouseId: sale["Warehouse ID"] || "—", qtySold: 0, revenueRp: 0 };
+      salesMaterialMap[key].qtySold += qty; salesMaterialMap[key].revenueRp += revenue;
+    });
+    var salesSummary = { invoiceCount: salesHeaders.length, qtySold: salesQty, revenueRp: salesRevenueRp, paidRp: salesPaidRp, balanceRp: salesBalanceRp };
+    var salesByBuyer = Object.keys(salesByBuyerMap).map(function (k) { return salesByBuyerMap[k]; }).sort(function (a, b) { return b.revenueRp - a.revenueRp; });
+    var topSalesMaterials = Object.keys(salesMaterialMap).map(function (k) { return salesMaterialMap[k]; }).sort(function (a, b) { return b.qtySold - a.qtySold; }).slice(0, 10);
     var poStatuses = { OPEN: 0, APPROVED: 0, PARTIAL: 0, COMPLETED: 0, CANCELLED: 0 };
     (db.purchaseOrders || []).forEach(function (p) {
       if (wh && p["Destination WH ID"] !== wh) return;
@@ -433,6 +475,8 @@
     return {
       startDate: from, endDate: to, warehouseId: wh || "ALL",
       transactions: tx, packLogs: packs, productivityLogs: prod, purchaseOrders: pos, newCases: casesNew,
+      salesHeaders: salesHeaders, salesDetails: salesDetails, salesPayments: salesPayments,
+      salesSummary: salesSummary, salesByBuyer: salesByBuyer, topSalesMaterials: topSalesMaterials,
       metrics: {
         movement: movement, totalAWB: totalAwb, totalPackages: totalPackages, totalPackingCost: totalPackingCost,
         totalOutboundCost: totalPackingCost, poReceivedValueRp: totalPoReceivedValueRp,
@@ -451,7 +495,10 @@
       topCategories: Object.keys(categoryMap).map(function (k) { return categoryMap[k]; }).sort(function (a, b) { return b.packages - a.packages; }).slice(0, 10),
       byRole: roleRows, dailyTrend: Object.keys(byDay).map(function (k) { return byDay[k]; }),
       previousRange: previousRange(from, to, $("report-period").value),
-      visibility: { financial: typeof canSeeNominal === "function" ? canSeeNominal() : true }
+      visibility: {
+        financial: typeof canSeeNominal === "function" ? canSeeNominal() : true,
+        sales: typeof can === "function" ? can("sales", "r") : true
+      }
     };
   }
 
@@ -497,9 +544,12 @@
     current.changes = {
       inbound: compareMetric(current.metrics.movement.inboundQty, previous.metrics.movement.inboundQty),
       outbound: compareMetric(current.metrics.movement.outboundQty, previous.metrics.movement.outboundQty),
+      outboundOperational: compareMetric(current.metrics.movement.operationalOutboundQty, previous.metrics.movement.operationalOutboundQty),
+      outboundSales: compareMetric(current.metrics.movement.salesOutboundQty, previous.metrics.movement.salesOutboundQty),
       packages: compareMetric(current.metrics.totalPackages, previous.metrics.totalPackages),
       productivity: compareMetric(current.metrics.productivityPackages, previous.metrics.productivityPackages),
       packingCost: current.visibility.financial ? compareMetric(current.metrics.totalPackingCost, previous.metrics.totalPackingCost) : null,
+      salesRevenue: current.visibility.financial ? compareMetric(current.salesSummary.revenueRp, previous.salesSummary.revenueRp) : null,
       outboundCost: current.visibility.financial ? compareMetric(current.metrics.totalOutboundCost, previous.metrics.totalOutboundCost) : null,
       poReceivedValue: current.visibility.financial ? compareMetric(current.metrics.poReceivedValueRp, previous.metrics.poReceivedValueRp) : null
     };
