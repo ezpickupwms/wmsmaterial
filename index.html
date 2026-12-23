@@ -4955,7 +4955,7 @@ async function submitSalePayment(){
   const salesNo=document.getElementById('sale-payment-no').value;
   const amount=Number(document.getElementById('sale-payment-amount').value||0);
   if(!amount||amount<=0){showToast('Nominal pembayaran harus lebih dari nol.','error');return;}
-  const r=await apiPost({action:'ADD_SALE_PAYMENT',salesNo:salesNo,amount:amount,
+  const r=await apiPost({action:'ADD_SALE_PAYMENT',salesNo:salesNo,amount:amount,clientRequestId:salesRequestId_(),
     paymentMethod:document.getElementById('sale-payment-method').value,
     paymentDate:document.getElementById('sale-payment-date').value,
     reference:document.getElementById('sale-payment-ref').value.trim()});
