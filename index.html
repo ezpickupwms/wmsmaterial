@@ -5280,6 +5280,11 @@ function renderPOTab(append){
   const approvedStatuses = ['APPROVED','PARTIAL','COMPLETED'];
   let nilaiDiajukan = 0, countDiajukan = 0, nilaiDisetujui = 0, countDisetujui = 0, nilaiDiterima = 0, countDiterima = 0;
   rows.forEach(po => {
+    // PO yang dibatalkan tetap terlihat di tabel riwayat, tetapi tidak masuk
+    // nominal maupun jumlah Diajukan/Disetujui/Diterima.
+    const status = po['PO Status']||'OPEN';
+    if (status === 'CANCELLED' || status === 'CANCELED') return;
+
     const harga = Number(po['Harga Satuan (Rp)']||0);
     const diskon = Number(po['Diskon (Rp)']||0);
     const ongkir = Number(po['Ongkir (Rp)']||0);
@@ -5287,7 +5292,6 @@ function renderPOTab(append){
     nilaiDiajukan += computePoPricing(qtyOrdered, harga, diskon, ongkir).total;
     countDiajukan++;
 
-    const status = po['PO Status']||'OPEN';
     if (approvedStatuses.indexOf(status)!==-1) {
       nilaiDisetujui += poPricing(po).total;
       countDisetujui++;
