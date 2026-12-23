@@ -4763,6 +4763,8 @@ function renderSalesTab(){
   }
   const date=document.getElementById('sale-date'); if(date&&!date.value) date.value=salesToday_();
   const pDate=document.getElementById('sale-payment-date'); if(pDate&&!pDate.value) pDate.value=salesToday_();
+  const salesForm=document.getElementById('sales-form');
+  if(salesForm) salesForm.classList.toggle('hidden', !can('sales','c') || !canSeeNominal());
   if(!document.querySelector('#sales-line-rows .sale-line-row')) addSalesLine();
   updateSalesKpis();
   renderSalesHistory();
@@ -4867,7 +4869,7 @@ function renderSalesHistory(){
       if(String(x['Payment Status']).toUpperCase()!=='PAID'&&can('sales','u')&&canMoney) action.push('<button onclick="openSalePaymentModal(\''+esc(salesNo)+'\')" class="text-emerald-700 hover:bg-emerald-50 rounded-md p-1.5" title="Catat pembayaran"><i data-lucide="wallet" class="w-4 h-4"></i></button>');
       if(Number(x['Paid (Rp)']||0)===0&&can('sales','d')) action.push('<button onclick="cancelSale(\''+esc(salesNo)+'\')" class="text-red-600 hover:bg-red-50 rounded-md p-1.5" title="Batalkan dan pulihkan stok"><i data-lucide="ban" class="w-4 h-4"></i></button>');
     } else if(String(x.Status).toUpperCase()==='DRAFT'){
-      if(can('sales','u')) action.push('<button onclick="confirmSale(\''+esc(salesNo)+'\')" class="text-blue-700 hover:bg-blue-50 rounded-md p-1.5" title="Konfirmasi penjualan"><i data-lucide="check-circle" class="w-4 h-4"></i></button>');
+      if(can('sales','u')&&canMoney) action.push('<button onclick="confirmSale(\''+esc(salesNo)+'\')" class="text-blue-700 hover:bg-blue-50 rounded-md p-1.5" title="Konfirmasi penjualan"><i data-lucide="check-circle" class="w-4 h-4"></i></button>');
       if(can('sales','d')) action.push('<button onclick="cancelSale(\''+esc(salesNo)+'\')" class="text-red-600 hover:bg-red-50 rounded-md p-1.5" title="Batalkan draft"><i data-lucide="trash-2" class="w-4 h-4"></i></button>');
     }
     const lastPayment=(db.salesPayments||[]).filter(p=>p['Sales No']===salesNo).slice(-1)[0];
@@ -4892,7 +4894,7 @@ async function submitSalesForm(event){
   event.preventDefault();
   if(_salesSubmitting)return;
   const confirmNow=event.submitter?.dataset.confirm==='true';
-  if(!can('sales','c')){showToast('Anda tidak memiliki izin membuat penjualan.','error');return;}
+  if(!can('sales','c')||!canSeeNominal()){showToast('Izin membuat penjualan dan melihat nominal harga diperlukan.','error');return;}
   const buyerName=document.getElementById('sale-buyer-name').value.trim();
   const warehouseId=document.getElementById('sale-warehouse').value;
   const calc=recalculateSalesForm();
@@ -4928,7 +4930,7 @@ async function submitSalesForm(event){
   finally{_salesSubmitting=false;buttons.forEach(b=>b.disabled=false);renderSalesTab();}
 }
 async function confirmSale(salesNo){
-  if(!can('sales','u')){showToast('Akses konfirmasi penjualan ditolak.','error');return;}
+  if(!can('sales','u')||!canSeeNominal()){showToast('Izin update penjualan dan melihat nominal harga diperlukan.','error');return;}
   if(!confirm('Konfirmasi penjualan '+salesNo+'? Stok gudang akan langsung dikurangi.'))return;
   const r=await apiPost({action:'CONFIRM_SALE',salesNo:salesNo});
   if(!r?.success){showToast(r?.message||'Konfirmasi gagal.','error');return;}
