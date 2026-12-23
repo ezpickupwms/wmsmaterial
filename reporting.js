@@ -394,6 +394,7 @@
       var buyer = String(x["Buyer Name"] || "Buyer tidak diketahui");
       if (!salesByBuyerMap[buyer]) salesByBuyerMap[buyer] = { buyerName: buyer, invoiceCount: 0, qtySold: 0, revenueRp: 0 };
       salesByBuyerMap[buyer].invoiceCount++;
+      salesByBuyerMap[buyer].revenueRp += n(x["Total (Rp)"]);
       salesRevenueRp += n(x["Total (Rp)"]); salesPaidRp += n(x["Paid (Rp)"]); salesBalanceRp += n(x["Balance (Rp)"]);
     });
     salesDetails.forEach(function (x) {
