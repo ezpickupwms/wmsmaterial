@@ -801,7 +801,8 @@ function doPost(e) {
       if (!blocked && directFields.length === 0) {
         const lookup = WAREHOUSE_LOOKUP_BY_ID[action];
         if (lookup && contents[lookup.idKey]) {
-          const rec = sheetToJsonCached_(lookup.sheet).find(function (r) { return r[lookup.idField] === contents[lookup.idKey]; });
+          // Otorisasi gudang harus membaca record transaksi terkini, bukan cache 30 detik.
+          const rec = sheetToJson(lookup.sheet).find(function (r) { return r[lookup.idField] === contents[lookup.idKey]; });
           const recWh = rec ? rec[lookup.whField] : null;
           blocked = !!(recWh && recWh !== rWh);
         }
