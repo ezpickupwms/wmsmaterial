@@ -776,8 +776,6 @@
         { Indikator: "Outbound Qty Total", Nilai: m.movement.outboundQty },
         { Indikator: "OUT Operasional", Nilai: m.movement.operationalOutboundQty },
         { Indikator: "OUT Penjualan", Nilai: m.movement.salesOutboundQty },
-        { Indikator: "Invoice Penjualan Confirmed", Nilai: r.salesSummary.invoiceCount },
-        { Indikator: "Qty Material Terjual", Nilai: r.salesSummary.qtySold },
         { Indikator: "Transfer Qty", Nilai: m.movement.transferQty },
         { Indikator: "Adjustment Qty", Nilai: m.movement.adjustmentQty },
         { Indikator: "AWB", Nilai: m.totalAWB },
@@ -793,10 +791,16 @@
         { Indikator: "SKU saat ini", Nilai: r.inventoryNow.skuCount },
         { Indikator: "SKU Critical saat ini", Nilai: r.inventoryNow.criticalCount }
       ];
-      if (vis) {
+      if (r.visibility.sales) {
+        summary.push({ Indikator: "Invoice Penjualan Confirmed", Nilai: r.salesSummary.invoiceCount });
+        summary.push({ Indikator: "Qty Material Terjual", Nilai: r.salesSummary.qtySold });
+      }
+      if (vis && r.visibility.sales) {
         summary.push({ Indikator: "Omzet Penjualan (Confirmed)", Nilai: r.salesSummary.revenueRp });
         summary.push({ Indikator: "Pembayaran Penjualan", Nilai: r.salesSummary.paidRp });
         summary.push({ Indikator: "Sisa Tagihan Penjualan", Nilai: r.salesSummary.balanceRp });
+      }
+      if (vis) {
         summary.push({ Indikator: "Total Cost Outbound", Nilai: m.totalOutboundCost });
         summary.push({ Indikator: "Cost per Order / AWB", Nilai: m.costPerOrderRp });
         summary.push({ Indikator: "Cost per Paket", Nilai: m.costPerPackageRp });
