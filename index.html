@@ -2483,20 +2483,35 @@ function findMaterialUnitPrice(materialId, warehouseId){
 
 function playBeep(type) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    if (type === 'success') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(1200, ctx.currentTime);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.15);
-    } else {
-      osc.type = 'square'; osc.frequency.setValueAtTime(150, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.3);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
-    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const patterns = {
+      success: [{ frequency:880, at:0, duration:0.10 }, { frequency:1175, at:0.12, duration:0.13 }],
+      info:    [{ frequency:620, at:0, duration:0.10 }],
+      warning: [{ frequency:880, at:0, duration:0.11 }, { frequency:1040, at:0.16, duration:0.11 }],
+      cancel:  [{ frequency:440, at:0, duration:0.13 }, { frequency:330, at:0.17, duration:0.18 }],
+      error:   [{ frequency:180, at:0, duration:0.25, wave:'square' }]
+    };
+    const notes = patterns[type] || patterns.info;
+    notes.forEach(note => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const startAt = now + note.at;
+      const endAt = startAt + note.duration;
+      osc.type = note.wave || (type === 'warning' ? 'triangle' : 'sine');
+      osc.frequency.setValueAtTime(note.frequency, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.045, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(endAt + 0.01);
+    });
+    setTimeout(() => { try { ctx.close(); } catch (_) {} }, 700);
   } catch (e) {}
 }
 
@@ -2506,12 +2521,18 @@ function playBeep(type) {
 // ════════════════════════════════════════════════════════════════
 function showToast(message, type){
   type = type || 'success';
+  const variants = {
+    success: { color:'bg-emerald-600', icon:'check-circle' },
+    error:   { color:'bg-red-600', icon:'alert-circle' },
+    info:    { color:'bg-slate-800', icon:'info' },
+    warning: { color:'bg-amber-500', icon:'alert-triangle' },
+    cancel:  { color:'bg-slate-700', icon:'x-circle' }
+  };
+  const variant = variants[type] || variants.success;
   playBeep(type);
-  const colors = { success:'bg-emerald-600', error:'bg-red-600', info:'bg-slate-800' };
-  const icons = { success:'check-circle', error:'alert-circle', info:'info' };
   const el = document.createElement('div');
-  el.className = `toast-in flex items-start gap-2 ${colors[type]} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg mb-2 max-w-sm cursor-pointer z-[400] relative`;
-  el.innerHTML = `<i data-lucide="${icons[type]}" class="h-4 w-4 flex-shrink-0 mt-0.5"></i><span>${esc(message)}</span>`;
+  el.className = `toast-in flex items-start gap-2 ${variant.color} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg mb-2 max-w-sm cursor-pointer z-[400] relative`;
+  el.innerHTML = `<i data-lucide="${variant.icon}" class="h-4 w-4 flex-shrink-0 mt-0.5"></i><span>${esc(message)}</span>`;
   el.onclick = () => { el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),300); };
   document.getElementById('toast-container').appendChild(el);
   lucide.createIcons();
@@ -4262,7 +4283,7 @@ function renderInventoryTab(append){
       <td class="px-4 py-2.5 text-right font-medium text-slate-700" title="Estimasi pemakaian untuk 30 hari">${usageEstimatePerMonthText}</td>
       <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${esc(status)}</span></td>
       <td class="px-4 py-2.5 text-center">${forecastCellHtml(fc)}</td>
-      <td class="px-3 py-2.5 text-center whitespace-nowrap">${can('po','c') ? `<button type="button" onclick="openInventoryRequestPO('${esc(i['Warehouse ID'])}','${esc(i['Material ID'])}')" class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-red-700 hover:bg-red-100 transition" title="Buka form PO dengan gudang dan SKU ini terisi"><i data-lucide="shopping-cart" class="h-3 w-3"></i>Request PO</button>` : '<span class="text-slate-300">-</span>'}</td>
+      <td class="px-3 py-2.5 text-center whitespace-nowrap">${can('po','c') && (status==='REORDER' || status==='CRITICAL') ? `<button type="button" onclick="openInventoryRequestPO('${esc(i['Warehouse ID'])}','${esc(i['Material ID'])}')" class="inline-flex items-center gap-1 rounded-lg border ${status==='CRITICAL'?'border-red-200 bg-red-50 text-red-700 hover:bg-red-100':'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'} px-2.5 py-1.5 text-[10px] font-semibold transition" title="Buka form PO dengan gudang dan SKU ini terisi"><i data-lucide="shopping-cart" class="h-3 w-3"></i>Request PO</button>` : '<span class="text-slate-300">-</span>'}</td>
     </tr>`;
   }).join('');
   const tbl = document.getElementById('tbl-inventory');
@@ -5060,7 +5081,7 @@ function renderPOTab(append){
   const getCbm = buildMaterialCbmIndex();
   const rowsHtml = items.map(po => {
     const status = po['PO Status'] || 'OPEN';
-    const badge = { OPEN:'bg-slate-100 text-slate-600', APPROVED:'bg-slate-800 text-white', PARTIAL:'bg-amber-100 text-amber-700', COMPLETED:'bg-emerald-100 text-emerald-700', CANCELLED:'bg-red-100 text-red-600' }[status] || 'bg-slate-100 text-slate-600';
+    const badge = { OPEN:'bg-slate-100 text-slate-600', APPROVED:'bg-slate-800 text-white', PARTIAL:'bg-amber-100 text-amber-700', COMPLETED:'bg-emerald-100 text-emerald-700', CANCELLED:'bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-200' }[status] || 'bg-slate-100 text-slate-600';
     const qtyOrdered = Number(po['Qty Ordered']||0);
     const qtyApprovedRaw = po['Qty Approved'];
     const qtyApproved = (qtyApprovedRaw!==undefined && qtyApprovedRaw!=='') ? Number(qtyApprovedRaw) : null;
@@ -5204,7 +5225,7 @@ async function submitApprovePO(e){
 async function cancelPO(poNumber){
   if (!(await confirmDialog('Batalkan PO?', `PO ${poNumber} akan dibatalkan dan tidak bisa diproses lebih lanjut. Aksi ini tidak bisa dibatalkan balik.`))) return;
   const result = await apiPost({ action:'CANCEL_PO', poNumber });
-  if (result.success) { showToast(result.message,'success'); await fetchPartialData(['purchaseOrders']); } else showToast(result.message,'error');
+  if (result.success) { showToast(result.message,'cancel'); await fetchPartialData(['purchaseOrders']); } else showToast(result.message,'error');
 }
 function openReceivePOModal(poNumber, sisa){
   const po = db.purchaseOrders.find(p => p['PO Number']===poNumber);
