@@ -213,7 +213,7 @@
         '<div class="bg-white rounded-xl border border-slate-200 p-4"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-sm text-slate-800">Analisa &amp; Sinyal Operasional</h3><span class="text-[10px] text-slate-400">Dihitung otomatis dari data</span></div><div id="report-insights" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div></div>',
         '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Perbandingan Performa Gudang</h3><div class="overflow-x-auto report-warehouse-scroll"><table class="w-full text-xs"><thead class="text-slate-400 uppercase bg-slate-50"><tr><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Inbound</th><th class="p-2 text-right">Outbound Qty</th><th class="p-2 text-right">AWB</th><th class="p-2 text-right">Paket</th><th class="p-2 text-right">Produktivitas</th><th class="p-2 text-right report-money-col">Nilai PO Datang</th><th class="p-2 text-right report-money-col">Sisa Nilai Inventori</th><th class="p-2 text-right report-money-col">Cost Outbound</th><th class="p-2 text-right report-money-col">Cost / Order</th><th class="p-2 text-right report-money-col">Cost / Paket</th><th class="p-2 text-right report-money-col">Rasio Outbound / PO</th></tr></thead><tbody id="report-warehouse-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
-          '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Top Konsumsi Material (OUT)</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Qty OUT</th></tr></thead><tbody id="report-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
+          '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Top Konsumsi Material (OUT Operasional)</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Material</th><th class="p-2 text-left">Gudang</th><th class="p-2 text-right">Qty OUT</th></tr></thead><tbody id="report-material-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
           '<div class="bg-white rounded-xl border border-slate-200 p-4"><h3 class="font-bold text-sm text-slate-800 mb-3">Kategori Packing</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 bg-slate-50"><tr><th class="p-2 text-left">Kategori</th><th class="p-2 text-right">AWB</th><th class="p-2 text-right">Paket</th><th class="p-2 text-right report-money-col">Cost</th></tr></thead><tbody id="report-category-rows" class="divide-y divide-slate-100"></tbody></table></div></div>',
         '</div>',
         '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">',
@@ -767,7 +767,11 @@
         { Indikator: "Periode", Nilai: r.startDate + " s.d. " + r.endDate },
         { Indikator: "Gudang", Nilai: r.warehouseId },
         { Indikator: "Inbound Qty", Nilai: m.movement.inboundQty },
-        { Indikator: "Outbound Qty", Nilai: m.movement.outboundQty },
+        { Indikator: "Outbound Qty Total", Nilai: m.movement.outboundQty },
+        { Indikator: "OUT Operasional", Nilai: m.movement.operationalOutboundQty },
+        { Indikator: "OUT Penjualan", Nilai: m.movement.salesOutboundQty },
+        { Indikator: "Invoice Penjualan Confirmed", Nilai: r.salesSummary.invoiceCount },
+        { Indikator: "Qty Material Terjual", Nilai: r.salesSummary.qtySold },
         { Indikator: "Transfer Qty", Nilai: m.movement.transferQty },
         { Indikator: "Adjustment Qty", Nilai: m.movement.adjustmentQty },
         { Indikator: "AWB", Nilai: m.totalAWB },
@@ -784,6 +788,9 @@
         { Indikator: "SKU Critical saat ini", Nilai: r.inventoryNow.criticalCount }
       ];
       if (vis) {
+        summary.push({ Indikator: "Omzet Penjualan (Confirmed)", Nilai: r.salesSummary.revenueRp });
+        summary.push({ Indikator: "Pembayaran Penjualan", Nilai: r.salesSummary.paidRp });
+        summary.push({ Indikator: "Sisa Tagihan Penjualan", Nilai: r.salesSummary.balanceRp });
         summary.push({ Indikator: "Total Cost Outbound", Nilai: m.totalOutboundCost });
         summary.push({ Indikator: "Cost per Order / AWB", Nilai: m.costPerOrderRp });
         summary.push({ Indikator: "Cost per Paket", Nilai: m.costPerPackageRp });
@@ -800,6 +807,12 @@
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.byRole), "Produktivitas Role");
       if (vis) XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.purchaseOrders), "Detail PO");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.transactions), "Detail Transaksi");
+      if (r.visibility.sales) {
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesHeaders, vis)), "Invoice Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesDetails, vis)), "Detail Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesByBuyer, vis)), "Penjualan per Buyer");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.topSalesMaterials, vis)), "Top Material Terjual");
+      }
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.packLogs, vis)), "Detail Packing");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, r.productivityLogs), "Detail Produktivitas");
       XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.newCases, vis)), "Detail Case");
@@ -810,7 +823,7 @@
   window.exportReportCsv = function () {
     var r = state.report;
     if (!r) return toast("Generate laporan terlebih dahulu.", "info");
-    var keys = ["Trx ID", "Date", "Trx Type", "Origin WH ID", "Dest WH ID", "Material ID", "Material Name", "Qty", "Reference No", "Operator"];
+    var keys = ["Trx ID", "Date", "Trx Type", "Transaction Category", "Buyer", "Origin WH ID", "Dest WH ID", "Material ID", "Material Name", "Qty", "Reference No", "Operator"];
     var rows = [keys].concat(r.transactions.map(function (x) { return keys.map(function (k) { return x[k] == null ? "" : x[k]; }); }));
     var csv = rows.map(function (row) { return row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
     var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
