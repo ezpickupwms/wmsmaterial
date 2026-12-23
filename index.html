@@ -4763,7 +4763,7 @@ function SalesMaterialPage(props) {
   });
   const stockError = Object.keys(quantityBySku).some(id => quantityBySku[id].qty > quantityBySku[id].available);
   const invalidLine = lineData.some(x => !x.material || !Number.isFinite(x.qty) || x.qty<=0 || x.price===null || !Number.isFinite(x.price) || x.price<0);
-  const invalidDiscount = !Number.isFinite(Number(discount)) || discountValue>subtotal;
+  const invalidDiscount = !Number.isFinite(Number(discount)) || Number(discount)<0 || discountValue>subtotal;
   const canSubmit = !!props.canCreate && !!props.canMoney && !!buyerName.trim() && !!selectedWarehouseId && !invalidLine && !stockError && !invalidDiscount && selectedLines.length>0 && !submitting;
   const hasNegativeMargin = grossMargin < 0 && selectedLines.length>0;
   const hppMissingSkus = selectedLines.filter(x=>!(Number(x.material["Unit Price (Rp)"]||0)>0)).map(x=>String(x.material["Material ID"]));
@@ -4916,7 +4916,7 @@ function SalesMaterialPage(props) {
           ),
           stockError||invalidDiscount||hasNegativeMargin||hppMissingSkus.length ? h("div",{className:"sales-warning"},
             stockError?"Total qty SKU melebihi Available pada gudang yang dipilih.":
-            invalidDiscount?"Diskon tidak boleh melebihi subtotal penjualan.":
+            invalidDiscount?"Diskon tidak boleh negatif atau melebihi subtotal penjualan.":
             hppMissingSkus.length?"HPP belum diisi pada master material: "+hppMissingSkus.join(", ")+". Margin untuk SKU tersebut belum akurat.":
             "Perhatian: total penjualan lebih rendah daripada total HPP. Margin kotor negatif."
           ):null,
