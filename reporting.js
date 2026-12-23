@@ -573,7 +573,8 @@
     $("report-wh-label").textContent = r.warehouseId === "ALL" ? "Semua Gudang" : "Gudang " + r.warehouseId;
     var cards = [
       kpi("Inbound Qty", fmt(m.movement.inboundQty), changes.inbound, "Transaksi IN"),
-      kpi("Outbound Qty", fmt(m.movement.outboundQty), changes.outbound, "Transaksi OUT"),
+      kpi("OUT Operasional", fmt(m.movement.operationalOutboundQty), changes.outboundOperational, "Pemakaian gudang, tidak termasuk penjualan", true),
+      kpi("OUT Penjualan", fmt(m.movement.salesOutboundQty), changes.outboundSales, "Pengeluaran untuk buyer"),
       kpi("Paket Packing", fmt(m.totalPackages), changes.packages, fmt(m.totalAWB) + " AWB"),
       kpi("Produktivitas Admin Print", fmt(m.productivityPackages) + " pkt", changes.productivity, fmt(m.productivityPcs) + " pcs")
     ];
@@ -597,9 +598,29 @@
         "<p><strong>Cost per Order</strong> = Total Cost Outbound dibagi jumlah AWB unik.</p>" +
         "<p class=\"mt-1\"><strong>Cost per Paket</strong> = Total Cost Outbound dibagi jumlah Qty Paket.</p>" +
         "<p class=\"mt-1\"><strong>Rasio Outbound / PO</strong> = biaya packing outbound dibagi nilai barang PO yang diterima pada periode yang sama.</p>" +
-        "<p class=\"mt-2 text-slate-500\">Rasio PO adalah indikator pembanding pembelian terhadap aktivitas packing, bukan HPP material per paket. PO menambah persediaan dan material dapat dipakai pada periode berbeda.</p>";
+        "<p class=\"mt-2 text-slate-500\">Rasio PO adalah indikator pembanding pembelian terhadap aktivitas packing, bukan HPP material per paket. PO menambah persediaan dan material dapat dipakai pada periode berbeda.</p>" +
+        "<p class=\"mt-2 font-semibold text-rose-700\">OUT kategori PENJUALAN tidak dimasukkan ke Cost Outbound packing maupun HPP pemakaian operasional.</p>";
     }
-    document.querySelectorAll("#tab-reports .report-money-col").forEach(function (el) { el.classList.toggle("hidden", !vis); });
+    var salesSection = $("report-sales-section");
+    if (salesSection) salesSection.classList.toggle("hidden", !r.visibility.sales);
+    if (r.visibility.sales) {
+      var ss = r.salesSummary;
+      var salesCards = [
+        kpi("Invoice Confirmed", fmt(ss.invoiceCount), null, "Draft dan cancelled dikecualikan"),
+        kpi("Qty Terjual", fmt(ss.qtySold), null, "Material keluar untuk buyer"),
+        kpi("Omzet Penjualan", vis ? money(ss.revenueRp) : "Disamarkan", vis ? changes.salesRevenue : null, "Total invoice confirmed"),
+        kpi("Sisa Tagihan", vis ? money(ss.balanceRp) : "Disamarkan", null, "Posisi tagihan invoice confirmed")
+      ];
+      $("report-sales-kpis").innerHTML = salesCards.join("");
+      tableRows("report-sales-buyer-rows", r.salesByBuyer.map(function (x) {
+        return "<tr><td class=\"p-2 font-semibold\">" + escHtml(x.buyerName) + "</td><td class=\"p-2 text-right\">" + fmt(x.invoiceCount) + "</td><td class=\"p-2 text-right\">" + fmt(x.qtySold) + "</td><td class=\"p-2 text-right report-sales-money\">" + (vis ? money(x.revenueRp) : "—") + "</td></tr>";
+      }), 4);
+      tableRows("report-sales-material-rows", r.topSalesMaterials.map(function (x) {
+        return "<tr><td class=\"p-2 font-semibold\">" + escHtml(x.materialName) + "<div class=\"text-[10px] text-slate-400\">" + escHtml(x.materialId) + " · " + escHtml(x.warehouseId) + "</div></td><td class=\"p-2 text-right\">" + fmt(x.qtySold) + "</td><td class=\"p-2 text-right report-sales-money\">" + (vis ? money(x.revenueRp) : "—") + "</td></tr>";
+      }), 3);
+      $("report-sales-method").textContent = "Omzet dihitung dari invoice berstatus CONFIRMED pada tanggal penjualan; status DRAFT dan CANCELLED dikecualikan. Qty OUT penjualan tetap mengurangi stok, tetapi tidak dicampurkan ke rata-rata pemakaian operasional dan biaya packing.";
+    }
+    document.querySelectorAll("#tab-reports .report-money-col, #tab-reports .report-sales-money").forEach(function (el) { el.classList.toggle("hidden", !vis); });
     renderCharts(r);
     $("report-insights").innerHTML = r.insights.map(function (x) {
       var style = x.level === "warning" ? "border-amber-200 bg-amber-50" : x.level === "success" ? "border-emerald-200 bg-emerald-50" : "border-blue-100 bg-blue-50";
@@ -653,7 +674,8 @@
       type: "line",
       data: { labels: labels, datasets: [
         { label: "Inbound", data: rows.map(function (x) { return x.inboundQty; }), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,.08)", tension: .25 },
-        { label: "Outbound", data: rows.map(function (x) { return x.outboundQty; }), borderColor: "#dc2626", backgroundColor: "rgba(220,38,38,.08)", tension: .25 }
+        { label: "OUT Operasional", data: rows.map(function (x) { return x.operationalOutboundQty; }), borderColor: "#dc2626", backgroundColor: "rgba(220,38,38,.08)", tension: .25 },
+        { label: "OUT Penjualan", data: rows.map(function (x) { return x.salesOutboundQty; }), borderColor: "#be185d", backgroundColor: "rgba(190,24,93,.08)", tension: .25 }
       ] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true } } }
     });
