@@ -3748,24 +3748,49 @@ async function openStockAlerts(){
 }
 
 function renderDashboard(){
-  const totalVal = db.inventory.reduce((s,i)=>s+Number(i['Total Valuation (Rp)']||0),0);
-  const critical = db.inventory.filter(i=>i['Status Alert']==='CRITICAL');
-  const reorder = db.inventory.filter(i=>i['Status Alert']==='REORDER');
-  const stockAlertsCount = critical.length + reorder.length;
-  const pendingPO = db.purchaseOrders.filter(p=>p['PO Status']==='OPEN'||p['PO Status']==='APPROVED').length;
+  // Gabungkan agregasi KPI ke satu pemindaian per dataset. Nilai dan kriteria
+  // tetap sama dengan versi sebelumnya; hanya jumlah pass atas array yang dikurangi.
+  let totalVal = 0;
+  const critical = [];
+  let reorderCount = 0;
+  const byWh = Object.create(null);
+  (db.inventory||[]).forEach(i => {
+    const valuation = Number(i['Total Valuation (Rp)']||0);
+    totalVal += valuation;
+    const status = i['Status Alert'];
+    if (status === 'CRITICAL') critical.push(i);
+    else if (status === 'REORDER') reorderCount++;
+    const wh = i['Warehouse ID'] || '-';
+    byWh[wh] = (byWh[wh]||0) + valuation;
+  });
+  const stockAlertsCount = critical.length + reorderCount;
+
+  let pendingPO = 0;
+  (db.purchaseOrders||[]).forEach(p => {
+    if (p['PO Status']==='OPEN' || p['PO Status']==='APPROVED') pendingPO++;
+  });
 
   const todayStr = getWIBDateString();
-  const packLogsToday = db.packLogs.filter(p=>toWIBDateStr(p['Date'])===todayStr);
+  let outboundToday = 0;
+  (db.packLogs||[]).forEach(p => {
+    if (toWIBDateStr(p['Date'])===todayStr) outboundToday += getPackQty(p);
+  });
 
-  const outboundToday = packLogsToday.reduce((s,p)=>s+getPackQty(p),0);
+  let outboundValueToday = 0;
+  let inboundValueToday = 0;
+  (db.transactionLogs||[]).forEach(t => {
+    const type = String(t['Trx Type']).toUpperCase();
+    if (type !== 'OUT' && type !== 'IN') return;
+    if (toWIBDateStr(t['Date']) !== todayStr) return;
+    const qty = Number(t['Qty']||0);
+    if (type === 'OUT') outboundValueToday += qty * findMaterialUnitPrice(t['Material ID'], t['Origin WH ID']);
+    else inboundValueToday += qty * findMaterialUnitPrice(t['Material ID'], t['Dest WH ID']);
+  });
 
-  const outboundValueToday = db.transactionLogs
-    .filter(t => String(t['Trx Type']).toUpperCase()==='OUT' && toWIBDateStr(t['Date'])===todayStr)
-    .reduce((s,t) => s + Number(t['Qty']||0) * findMaterialUnitPrice(t['Material ID'], t['Origin WH ID']), 0);
-
-  const inboundValueToday = db.transactionLogs
-    .filter(t => String(t['Trx Type']).toUpperCase()==='IN' && toWIBDateStr(t['Date'])===todayStr)
-    .reduce((s,t) => s + Number(t['Qty']||0) * findMaterialUnitPrice(t['Material ID'], t['Dest WH ID']), 0);
+  let activeCases = 0;
+  (db.operationalCases||[]).forEach(c => {
+    if (c['Status']==='Terbuka' || c['Status']==='Diproses') activeCases++;
+  });
 
   document.getElementById('kpi-valuation').textContent = formatRupiah(totalVal);
   document.getElementById('kpi-critical').textContent = critical.length;
@@ -3773,13 +3798,10 @@ function renderDashboard(){
   document.getElementById('kpi-outbound').textContent = outboundToday;
   document.getElementById('kpi-inbound-value').textContent = formatRupiah(inboundValueToday);
   document.getElementById('kpi-outbound-value').textContent = formatRupiah(outboundValueToday);
-  const activeCases = db.operationalCases.filter(c => c['Status']==='Terbuka' || c['Status']==='Diproses').length;
   document.getElementById('kpi-case-active').textContent = activeCases;
   const notif = document.getElementById('notif-badge');
   notif.textContent = stockAlertsCount; notif.classList.toggle('hidden', stockAlertsCount===0);
 
-  const byWh = {};
-  db.inventory.forEach(i => { const wh=i['Warehouse ID']||'-'; byWh[wh]=(byWh[wh]||0)+Number(i['Total Valuation (Rp)']||0); });
   const maxWh = Math.max(1, ...Object.values(byWh));
   document.getElementById('chart-wh-valuation').innerHTML = Object.keys(byWh).length
     ? Object.entries(byWh).map(([wh,v])=>barRow(wh, v, maxWh, 'bg-slate-700', formatRupiah(v))).join('')
@@ -4292,12 +4314,29 @@ function renderWarehouseCompareTab(){
 // ════════════════════════════════════════════════════════════════
 // BAGIAN: UTIL: PREDIKSI STOK (FORECAST)
 // ════════════════════════════════════════════════════════════════
+// Cache prediksi stok berdasarkan referensi data. Ganti array data dari API akan
+// otomatis membangun ulang indeks; perubahan filter/render tidak memindai ulang seluruh log.
+let _stockForecastCache = { transactions:null, materials:null, warehouses:null, dayKey:null, index:null };
+
 function buildStockForecastIndex(){
   const LOOKBACK_DAYS = 60, HALF = 30;
   const now = new Date(); now.setHours(0,0,0,0);
+  const dayKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+  const transactions = db.transactionLogs || [];
+  const materials = db.materials || [];
+  const warehouses = db.warehouses || [];
+
+  if (_stockForecastCache.index &&
+      _stockForecastCache.transactions === transactions &&
+      _stockForecastCache.materials === materials &&
+      _stockForecastCache.warehouses === warehouses &&
+      _stockForecastCache.dayKey === dayKey) {
+    return _stockForecastCache.index;
+  }
+
   const dayMs = 86400000;
-  const sums = {}; // key: whId::matId -> {recent, prior} (total qty OUT per window, belum dibagi hari)
-  (db.transactionLogs||[]).forEach(t => {
+  const sums = Object.create(null); // key: whId::matId -> {recent, prior}
+  transactions.forEach(t => {
     if (String(t['Trx Type']).toUpperCase() !== 'OUT') return;
     const ds = toWIBDateStr(t['Date']);
     if (!ds) return;
@@ -4305,23 +4344,38 @@ function buildStockForecastIndex(){
     if (ageDays < 0 || ageDays >= LOOKBACK_DAYS) return;
     const key = t['Origin WH ID'] + '::' + t['Material ID'];
     if (!sums[key]) sums[key] = { recent:0, prior:0 };
-    if (ageDays < HALF) sums[key].recent += Number(t['Qty']) || 0; else sums[key].prior += Number(t['Qty']) || 0;
+    if (ageDays < HALF) sums[key].recent += Number(t['Qty']) || 0;
+    else sums[key].prior += Number(t['Qty']) || 0;
   });
-  const materialByKey = {}; // Material sheet key-nya "Warehouse Name", Inventory key-nya "Warehouse ID" - join lewat nama gudang
-  (db.materials||[]).forEach(m => {
-    (db.warehouses||[]).filter(w => w['Warehouse Name'] === m['Warehouse Name'])
-      .forEach(w => { materialByKey[w['Warehouse ID'] + '::' + m['Material ID']] = m; });
+
+  // Satu pass atas gudang, bukan mem-filter seluruh daftar gudang untuk setiap material.
+  const warehouseIdsByName = Object.create(null);
+  warehouses.forEach(w => {
+    const name = w['Warehouse Name'];
+    if (!warehouseIdsByName[name]) warehouseIdsByName[name] = [];
+    warehouseIdsByName[name].push(w['Warehouse ID']);
   });
-  const idx = {};
+
+  const materialByKey = Object.create(null);
+  materials.forEach(m => {
+    const warehouseIds = warehouseIdsByName[m['Warehouse Name']] || [];
+    warehouseIds.forEach(whId => { materialByKey[whId + '::' + m['Material ID']] = m; });
+  });
+
+  const idx = Object.create(null);
   Object.keys(sums).forEach(key => {
     const recentAvg = sums[key].recent / HALF;
-    if (recentAvg <= 0) return; // tidak ada pemakaian OUT 30 hari terakhir - tidak relevan diprediksi
+    if (recentAvg <= 0) return;
     const priorAvg = sums[key].prior / HALF;
     let trend = 'STABIL';
-    if (priorAvg <= 0) trend = 'BARU'; else if (recentAvg / priorAvg >= 1.15) trend = 'NAIK'; else if (recentAvg / priorAvg <= 0.85) trend = 'TURUN';
+    if (priorAvg <= 0) trend = 'BARU';
+    else if (recentAvg / priorAvg >= 1.15) trend = 'NAIK';
+    else if (recentAvg / priorAvg <= 0.85) trend = 'TURUN';
     const material = materialByKey[key];
     idx[key] = { recentAvg, leadTime: material ? (Number(material['Lead Time (Days)']) || 0) : 0, trend };
   });
+
+  _stockForecastCache = { transactions, materials, warehouses, dayKey, index:idx };
   return idx;
 }
 function stockForecastFor(idx, whId, matId, qtyOnHand){

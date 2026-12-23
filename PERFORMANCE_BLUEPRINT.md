@@ -177,3 +177,37 @@ Target optimasi ditetapkan setelah baseline runtime tercatat. Tidak akan mengara
 - Belum diuji dengan browser login serta data live.
 - P1–P3: blueprint/rencana, belum diimplementasikan.
 - Production: tidak diubah.
+
+
+## 8. P1 implementation log
+
+**Branch:** `perf/p1-render-aggregation`  
+**Status:** implementation + isolated logic checks completed; browser/live-data benchmark still pending.
+
+### Changes implemented
+1. **Stock forecast cache**
+   - Forecast index is reused while transaction, material, and warehouse array references remain unchanged and the local calendar day is the same.
+   - A new API-loaded array or a new day rebuilds the index.
+   - Warehouse-name to warehouse-ID mapping is built in one pass. The previous implementation scanned the full warehouse array for each material.
+   - Forecast windows, quantity aggregation, trend thresholds, and lead-time behavior are unchanged.
+
+2. **Dashboard KPI aggregation**
+   - Inventory valuation, CRITICAL/REORDER counts, and valuation by warehouse are built in one inventory pass.
+   - Pending PO count, today's packed quantity, today's IN/OUT values, and active-case count each use one pass over their respective dataset.
+   - IN/OUT unit-price lookup and date criteria remain the same as the previous calculation.
+   - Dashboard charts and downstream presentation continue to use the same resulting variables.
+
+### P1 verification completed
+- Inline JavaScript syntax check: passed.
+- `reporting.js` syntax check: passed.
+- Forecast index output compared against the previous implementation on fixture data, including multiple warehouses and materials: identical.
+- Forecast cache reuse for unchanged array references: passed.
+- Forecast cache invalidation after transaction dataset replacement: passed.
+- Dashboard KPI calculations compared against prior filter/reduce logic on fixture data: identical.
+- Static scan found no direct in-place `.push()`, `.pop()`, `.splice()`, `.sort()`, `.unshift()`, or `.shift()` mutations of the four cached source arrays in `index.html`; data refresh uses replacement arrays from the API.
+
+### Remaining validation
+- Test in a real browser with the authenticated WMS account.
+- Compare dashboard and inventory render timings on the same device and dataset before/after.
+- Confirm values after inventory/transaction refresh and a local date rollover.
+- P1 is not a claim of a measured speed-up until browser timings are collected.
