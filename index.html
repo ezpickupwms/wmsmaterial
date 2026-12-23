@@ -339,7 +339,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
       </div>
     </div>
     <div class="flex items-center gap-3">
-      <button onclick="switchTab('dashboard')" class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition" title="Notifikasi stok kritis">
+      <button onclick="openStockAlerts()" class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition" title="Notifikasi stok perlu perhatian">
         <i data-lucide="bell" class="h-4.5 w-4.5"></i>
         <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
       </button>
@@ -377,7 +377,9 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
 
       <div id="filter-group-inventory" class="filter-group hidden p-4 space-y-4">
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Gudang</label>
-          <select id="inv-filter-wh" onchange="ui.invPage=1; renderInventoryTab(); renderInventoryAreaUtilization();" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+          <select id="inv-filter-wh" onchange="onInventoryWarehouseFilterChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">SKU Material</label>
+          <select id="inv-filter-sku" onchange="ui.invPage=1; renderInventoryTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua SKU Material</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Cari</label>
           <div class="relative">
             <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400"></i>
@@ -390,7 +392,9 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
 
       <div id="filter-group-transaction" class="filter-group hidden p-4 space-y-4">
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Gudang</label>
-          <select id="trx-filter-wh" onchange="ui.trxPage=1; renderTransactionTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+          <select id="trx-filter-wh" onchange="onTransactionWarehouseFilterChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">SKU Material</label>
+          <select id="trx-filter-sku" onchange="ui.trxPage=1; renderTransactionTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua SKU Material</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tipe Transaksi</label>
           <select id="trx-filter-type" onchange="ui.trxPage=1; renderTransactionTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600">
             <option value="">Semua Tipe</option><option value="IN">IN</option><option value="OUT">OUT</option><option value="TRANSFER">TRANSFER</option><option value="ADJUSTMENT">ADJUSTMENT</option>
@@ -409,7 +413,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
 
       <div id="filter-group-po" class="filter-group hidden p-4 space-y-4">
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Gudang</label>
-          <select id="po-filter-wh" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+          <select id="po-filter-wh" onchange="onPoWarehouseFilterChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Status</label>
           <select id="po-filter-status" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600">
             <option value="">Semua Status</option>
@@ -421,14 +425,23 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
           </select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Supplier</label>
           <select id="po-filter-supplier" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Supplier</option></select></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">SKU Material</label>
+          <select id="po-filter-material" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua SKU Material</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Cari</label>
           <input type="text" id="po-search" oninput="ui.poPage=1; debouncedRenderPO()" placeholder="Cari No. PO / material..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-red-600"></div>
-        <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tgl Order</label>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Rentang Tanggal Order</label>
           <div class="flex items-center gap-1.5">
-            <input type="date" id="po-filter-start" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-red-600">
-            <span class="text-slate-400 text-xs flex-shrink-0">-</span>
-            <input type="date" id="po-filter-end" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-red-600">
-          </div></div>
+            <input type="date" id="po-filter-start" onchange="onPODateRangeChange()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-red-600">
+            <span class="text-slate-400 text-xs flex-shrink-0">s/d</span>
+            <input type="date" id="po-filter-end" onchange="onPODateRangeChange()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-red-600">
+          </div>
+          <div class="flex items-center gap-2 mt-2">
+            <button type="button" onclick="setPODatePreset('current')" class="flex-1 text-[10px] font-semibold text-red-700 border border-red-200 bg-red-50 rounded-md px-2 py-1.5 hover:bg-red-100 transition">Bulan Ini</button>
+            <button type="button" onclick="setPODatePreset('previous')" class="flex-1 text-[10px] font-semibold text-slate-600 border border-slate-200 bg-white rounded-md px-2 py-1.5 hover:bg-slate-50 transition">Bulan Lalu</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1">Tanggal otomatis terisi. Rentang maksimal 1 bulan.</p>
+        </div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tgl Approve</label>
           <div class="flex items-center gap-1.5">
             <input type="date" id="po-filter-approve-start" onchange="ui.poPage=1; renderPOTab()" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-red-600">
@@ -495,7 +508,9 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
 
       <div id="filter-group-material" class="filter-group hidden p-4 space-y-4">
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Gudang</label>
-          <select id="mat-filter-wh" onchange="ui.matPage=1; renderMaterialTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+          <select id="mat-filter-wh" onchange="onMaterialWarehouseFilterChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Gudang</option></select></div>
+        <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">SKU Material</label>
+          <select id="mat-filter-sku" onchange="ui.matPage=1; renderMaterialTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua SKU Material</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Kategori</label>
           <select id="mat-filter-kategori" onchange="ui.matPage=1; renderMaterialTab()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-red-600"><option value="">Semua Kategori</option></select></div>
         <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Cari</label>
@@ -912,8 +927,12 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
               <th class="px-4 py-2.5">Gudang</th><th class="px-4 py-2.5">Material</th><th class="px-4 py-2.5">Bin</th>
               <th class="px-4 py-2.5">Satuan</th>
               <th class="px-4 py-2.5 text-right">On Hand</th><th class="px-4 py-2.5 text-right">Reserved</th><th class="px-4 py-2.5 text-right">Available</th>
-              <th class="px-4 py-2.5 text-right">Valuasi</th><th class="px-4 py-2.5 text-right">CBM</th><th class="px-4 py-2.5 text-center">Status</th>
+              <th class="px-4 py-2.5 text-right">Valuasi</th><th class="px-4 py-2.5 text-right">CBM</th>
+              <th class="px-4 py-2.5 text-right" title="Rata-rata Qty transaksi OUT selama 30 hari terakhir dibagi 30 hari kalender.">Avg / Hari</th>
+              <th class="px-4 py-2.5 text-right" title="Estimasi pemakaian 30 hari, dihitung dari rata-rata harian dikali 30.">Est. / Bulan</th>
+              <th class="px-4 py-2.5 text-center">Status</th>
               <th class="px-4 py-2.5 text-center" title="Estimasi dari tren pemakaian OUT 60 hari terakhir dibanding Lead Time material - beda dari kolom Status yang statis.">Prediksi<i data-lucide="info" class="h-2.5 w-2.5 inline ml-0.5 text-slate-300"></i></th>
+              <th class="px-4 py-2.5 text-center whitespace-nowrap">Aksi</th>
             </tr></thead>
             <tbody id="tbl-inventory" class="divide-y divide-slate-100"></tbody>
           </table></div>
@@ -2476,20 +2495,35 @@ function findMaterialUnitPrice(materialId, warehouseId){
 
 function playBeep(type) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    if (type === 'success') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(1200, ctx.currentTime);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.15);
-    } else {
-      osc.type = 'square'; osc.frequency.setValueAtTime(150, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.3);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
-    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const patterns = {
+      success: [{ frequency:880, at:0, duration:0.10 }, { frequency:1175, at:0.12, duration:0.13 }],
+      info:    [{ frequency:620, at:0, duration:0.10 }],
+      warning: [{ frequency:880, at:0, duration:0.11 }, { frequency:1040, at:0.16, duration:0.11 }],
+      cancel:  [{ frequency:440, at:0, duration:0.13 }, { frequency:330, at:0.17, duration:0.18 }],
+      error:   [{ frequency:180, at:0, duration:0.25, wave:'square' }]
+    };
+    const notes = patterns[type] || patterns.info;
+    notes.forEach(note => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const startAt = now + note.at;
+      const endAt = startAt + note.duration;
+      osc.type = note.wave || (type === 'warning' ? 'triangle' : 'sine');
+      osc.frequency.setValueAtTime(note.frequency, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.045, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(endAt + 0.01);
+    });
+    setTimeout(() => { try { ctx.close(); } catch (_) {} }, 700);
   } catch (e) {}
 }
 
@@ -2499,12 +2533,18 @@ function playBeep(type) {
 // ════════════════════════════════════════════════════════════════
 function showToast(message, type){
   type = type || 'success';
+  const variants = {
+    success: { color:'bg-emerald-600', icon:'check-circle' },
+    error:   { color:'bg-red-600', icon:'alert-circle' },
+    info:    { color:'bg-slate-800', icon:'info' },
+    warning: { color:'bg-amber-500', icon:'alert-triangle' },
+    cancel:  { color:'bg-slate-700', icon:'x-circle' }
+  };
+  const variant = variants[type] || variants.success;
   playBeep(type);
-  const colors = { success:'bg-emerald-600', error:'bg-red-600', info:'bg-slate-800' };
-  const icons = { success:'check-circle', error:'alert-circle', info:'info' };
   const el = document.createElement('div');
-  el.className = `toast-in flex items-start gap-2 ${colors[type]} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg mb-2 max-w-sm cursor-pointer z-[400] relative`;
-  el.innerHTML = `<i data-lucide="${icons[type]}" class="h-4 w-4 flex-shrink-0 mt-0.5"></i><span>${esc(message)}</span>`;
+  el.className = `toast-in flex items-start gap-2 ${variant.color} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg mb-2 max-w-sm cursor-pointer z-[400] relative`;
+  el.innerHTML = `<i data-lucide="${variant.icon}" class="h-4 w-4 flex-shrink-0 mt-0.5"></i><span>${esc(message)}</span>`;
   el.onclick = () => { el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),300); };
   document.getElementById('toast-container').appendChild(el);
   lucide.createIcons();
@@ -3135,7 +3175,7 @@ const DB_KEY_RENDER_MAP = {
   warehouses: () => { populateWarehouseSelects(); renderWarehouseTab(); markCompareDirty(); },
   inventoryAreas: () => { renderWarehouseTab(); renderInventoryAreaUtilization(); if (typeof currentAreaWarehouseId !== 'undefined' && currentAreaWarehouseId) renderWarehouseAreaList(); },
 
-  materials: () => { populateMaterialKategoriFilter(); renderMaterialTab(); renderBomCategoryList(); renderCapacitySummaryTable(); renderAggregatePurchaseRecommendation(); },
+  materials: () => { populateMaterialKategoriFilter(); populateAllMaterialSkuFilters(); renderMaterialTab(); renderBomCategoryList(); renderCapacitySummaryTable(); renderAggregatePurchaseRecommendation(); },
   suppliers: () => { renderSupplierTab(); populateSupplierSelect('po-filter-supplier', true); },
   supplierPricelist: () => { renderSupplierTab(); if (typeof currentPricelistSupplierId !== 'undefined' && currentPricelistSupplierId) renderSupplierPricelistTable(); },
 
@@ -3324,6 +3364,7 @@ function populateWarehouseSelects(){
   refreshMtMaterialOptions();
   refreshPoMaterialOptions();
   refreshPoBulkMaterialOptions();
+  populateAllMaterialSkuFilters();
 }
 
 // ============ INDEX CACHE (OPTIMASI PERFORMA) ============
@@ -3439,11 +3480,11 @@ function toggleSidebar(){ isSidebarOpen() ? closeSidebar() : openSidebar(); }
 // cuma dipindah lokasi + dibikin vertikal - jadi semua fungsi render*Tab() yang baca lewat
 // getElementById tetap jalan seperti biasa tanpa perlu diubah.
 const FILTER_FIELDS_BY_TAB = {
-  inventory: ['inv-filter-wh','inv-search','inv-filter-forecast'],
-  transaction: ['trx-filter-wh','trx-filter-type','trx-search','trx-filter-start','trx-filter-end'],
-  po: ['po-filter-wh','po-filter-status','po-filter-supplier','po-search','po-filter-start','po-filter-end','po-filter-approve-start','po-filter-approve-end','po-filter-diterima-start','po-filter-diterima-end','po-filter-overdue'],
+  inventory: ['inv-filter-wh','inv-filter-sku','inv-search','inv-filter-forecast'],
+  transaction: ['trx-filter-wh','trx-filter-sku','trx-filter-type','trx-search','trx-filter-start','trx-filter-end'],
+  po: ['po-filter-wh','po-filter-status','po-filter-supplier','po-filter-material','po-search','po-filter-start','po-filter-end','po-filter-approve-start','po-filter-approve-end','po-filter-diterima-start','po-filter-diterima-end','po-filter-overdue'],
   cases: ['case-filter-wh','case-filter-status','case-filter-kategori','case-filter-prioritas','case-filter-pic','case-search','case-filter-start','case-filter-end','case-filter-selesai-start','case-filter-selesai-end','case-filter-oversla'],
-  material: ['mat-filter-wh','mat-filter-kategori','mat-search'],
+  material: ['mat-filter-wh','mat-filter-sku','mat-filter-kategori','mat-search'],
   assets: ['asset-filter-wh','asset-filter-kategori','asset-filter-status','asset-search'],
   productivity: ['prod-filter-wh','prod-filter-from','prod-filter-to'],
   'audit-log': ['audit-filter-user','audit-filter-action','audit-filter-status','audit-filter-start','audit-filter-end','audit-filter-search']
@@ -3476,18 +3517,27 @@ function updateFilterDot(tab){
   const active = fields.some(id => {
     const el = document.getElementById(id);
     if (!el) return false;
+    // PO's default current-month range is a performance default, not a user-applied filter.
+    if (ui.activeTab === 'po' && (id==='po-filter-start' || id==='po-filter-end')) {
+      const defaultRange = getPODateRange('current');
+      return el.value !== (id==='po-filter-start' ? defaultRange.start : defaultRange.end);
+    }
     return el.type === 'checkbox' ? el.checked : !!el.value;
   });
   dot.classList.toggle('hidden', !active);
 }
 function resetInvFilters(){
   document.getElementById('inv-filter-wh').value = '';
+  populateMaterialSkuOptions('inv-filter-sku','inv-filter-wh');
+  document.getElementById('inv-filter-sku').value = '';
   document.getElementById('inv-search').value = '';
   document.getElementById('inv-filter-forecast').checked = false;
   ui.invPage = 1; renderInventoryTab(); renderInventoryAreaUtilization();
 }
 function resetTrxFilters(){
   document.getElementById('trx-filter-wh').value = '';
+  populateMaterialSkuOptions('trx-filter-sku','trx-filter-wh');
+  document.getElementById('trx-filter-sku').value = '';
   document.getElementById('trx-filter-type').value = '';
   document.getElementById('trx-search').value = '';
   document.getElementById('trx-filter-start').value = '';
@@ -3498,9 +3548,10 @@ function resetPoFilters(){
   document.getElementById('po-filter-wh').value = '';
   document.getElementById('po-filter-status').value = '';
   document.getElementById('po-filter-supplier').value = '';
+  populatePOMaterialFilterOptions();
+  document.getElementById('po-filter-material').value = '';
+  setPODatePreset('current', false);
   document.getElementById('po-search').value = '';
-  document.getElementById('po-filter-start').value = '';
-  document.getElementById('po-filter-end').value = '';
   document.getElementById('po-filter-approve-start').value = '';
   document.getElementById('po-filter-approve-end').value = '';
   document.getElementById('po-filter-diterima-start').value = '';
@@ -3524,6 +3575,8 @@ function resetCaseFilters(){
 }
 function resetMatFilters(){
   document.getElementById('mat-filter-wh').value = '';
+  populateMaterialSkuOptions('mat-filter-sku','mat-filter-wh');
+  document.getElementById('mat-filter-sku').value = '';
   document.getElementById('mat-filter-kategori').value = '';
   document.getElementById('mat-search').value = '';
   ui.matPage = 1; renderMaterialTab();
@@ -3617,9 +3670,22 @@ function updateSidebarBadges(){
 // ════════════════════════════════════════════════════════════════
 // BAGIAN: HALAMAN: DASHBOARD
 // ════════════════════════════════════════════════════════════════
+async function openStockAlerts(){
+  await switchTab('dashboard');
+  const criticalCount = db.inventory.filter(i=>i['Status Alert']==='CRITICAL').length;
+  const reorderCount = db.inventory.filter(i=>i['Status Alert']==='REORDER').length;
+  if (criticalCount + reorderCount === 0) {
+    showToast('Tidak ada material yang perlu perhatian.', 'info');
+    return;
+  }
+  showToast(`Peringatan stok: ${criticalCount} CRITICAL dan ${reorderCount} REORDER. Periksa Master Inventory untuk tindak lanjut.`, 'warning');
+}
+
 function renderDashboard(){
   const totalVal = db.inventory.reduce((s,i)=>s+Number(i['Total Valuation (Rp)']||0),0);
   const critical = db.inventory.filter(i=>i['Status Alert']==='CRITICAL');
+  const reorder = db.inventory.filter(i=>i['Status Alert']==='REORDER');
+  const stockAlertsCount = critical.length + reorder.length;
   const pendingPO = db.purchaseOrders.filter(p=>p['PO Status']==='OPEN'||p['PO Status']==='APPROVED').length;
 
   const todayStr = getWIBDateString();
@@ -3644,7 +3710,7 @@ function renderDashboard(){
   const activeCases = db.operationalCases.filter(c => c['Status']==='Terbuka' || c['Status']==='Diproses').length;
   document.getElementById('kpi-case-active').textContent = activeCases;
   const notif = document.getElementById('notif-badge');
-  notif.textContent = critical.length; notif.classList.toggle('hidden', critical.length===0);
+  notif.textContent = stockAlertsCount; notif.classList.toggle('hidden', stockAlertsCount===0);
 
   const byWh = {};
   db.inventory.forEach(i => { const wh=i['Warehouse ID']||'-'; byWh[wh]=(byWh[wh]||0)+Number(i['Total Valuation (Rp)']||0); });
@@ -4214,10 +4280,11 @@ function forecastCellHtml(fc){
 // ════════════════════════════════════════════════════════════════
 function renderInventoryTab(append){
   const wh = document.getElementById('inv-filter-wh').value;
+  const materialFilter = document.getElementById('inv-filter-sku').value;
   const q = document.getElementById('inv-search').value.toLowerCase();
   const onlyForecast = document.getElementById('inv-filter-forecast').checked;
   const fcIdx = buildStockForecastIndex();
-  let rows = db.inventory.filter(i => (!wh || i['Warehouse ID']===wh) && (!q || String(i['Material Name']).toLowerCase().includes(q) || String(i['Material ID']).toLowerCase().includes(q)));
+  let rows = db.inventory.filter(i => (!wh || i['Warehouse ID']===wh) && (!materialFilter || i['Material ID']===materialFilter) && (!q || String(i['Material Name']).toLowerCase().includes(q) || String(i['Material ID']).toLowerCase().includes(q)));
   if (onlyForecast) rows = rows.filter(i => { const fc = stockForecastFor(fcIdx, i['Warehouse ID'], i['Material ID'], Number(i['Qty On Hand'])||0); return fc && (fc.urgency==='URGENT' || fc.urgency==='WASPADA'); });
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   ui.invPage = Math.min(Math.max(1, ui.invPage), totalPages);
@@ -4230,6 +4297,13 @@ function renderInventoryTab(append){
     const railColor = status==='CRITICAL' ? 'border-l-red-500' : status==='REORDER' ? 'border-l-amber-500' : 'border-l-emerald-500';
     const badgeColor = status==='CRITICAL' ? 'bg-red-100 text-red-700' : status==='REORDER' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
     const fc = stockForecastFor(fcIdx, i['Warehouse ID'], i['Material ID'], Number(i['Qty On Hand'])||0);
+    // Menggunakan basis yang sama dengan prediksi stok: transaksi OUT 30 hari terakhir.
+    // Rata-rata harian = total OUT 30 hari / 30; estimasi bulanan = rata-rata harian x 30.
+    const usageRecord = fcIdx[i['Warehouse ID'] + '::' + i['Material ID']];
+    const usageAvgPerDay = usageRecord ? Number(usageRecord.recentAvg)||0 : 0;
+    const usageEstimatePerMonth = usageAvgPerDay * 30;
+    const usageAvgPerDayText = usageAvgPerDay.toLocaleString('id-ID',{maximumFractionDigits:2});
+    const usageEstimatePerMonthText = usageEstimatePerMonth.toLocaleString('id-ID',{maximumFractionDigits:2});
     const cbmPerUnit = getCbm(i['Material ID'], i['Warehouse ID']);
     const cbmTotal = cbmPerUnit * Number(i['Qty On Hand']||0);
     return `<tr class="status-rail ${railColor} hover:bg-slate-50 transition">
@@ -4242,13 +4316,16 @@ function renderInventoryTab(append){
       <td class="px-4 py-2.5 text-right font-bold text-slate-900">${Number(i['Qty Available']||0).toLocaleString('id-ID')}</td>
       <td class="px-4 py-2.5 text-right text-slate-600">${formatRupiah(i['Total Valuation (Rp)'])}</td>
       <td class="px-4 py-2.5 text-right text-slate-500">${cbmPerUnit>0 ? cbmTotal.toLocaleString('id-ID',{maximumFractionDigits:3}) : '<span class="text-slate-300">-</span>'}</td>
+      <td class="px-4 py-2.5 text-right text-slate-600" title="Rata-rata transaksi OUT 30 hari terakhir">${usageAvgPerDayText}</td>
+      <td class="px-4 py-2.5 text-right font-medium text-slate-700" title="Estimasi pemakaian untuk 30 hari">${usageEstimatePerMonthText}</td>
       <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${esc(status)}</span></td>
       <td class="px-4 py-2.5 text-center">${forecastCellHtml(fc)}</td>
+      <td class="px-3 py-2.5 text-center whitespace-nowrap">${can('po','c') && (status==='REORDER' || status==='CRITICAL') ? `<button type="button" onclick="openInventoryRequestPO('${esc(i['Warehouse ID'])}','${esc(i['Material ID'])}')" class="inline-flex items-center gap-1 rounded-lg border ${status==='CRITICAL'?'border-red-200 bg-red-50 text-red-700 hover:bg-red-100':'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'} px-2.5 py-1.5 text-[10px] font-semibold transition" title="Buka form PO dengan gudang dan SKU ini terisi"><i data-lucide="shopping-cart" class="h-3 w-3"></i>Request PO</button>` : '<span class="text-slate-300">-</span>'}</td>
     </tr>`;
   }).join('');
   const tbl = document.getElementById('tbl-inventory');
   if (append) { if (items.length) tbl.insertAdjacentHTML('beforeend', rowsHtml); }
-  else { tbl.innerHTML = items.length ? rowsHtml : `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400 text-sm">Tidak ada data inventory yang cocok.</td></tr>`; }
+  else { tbl.innerHTML = items.length ? rowsHtml : `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-400 text-sm">Tidak ada data inventory yang cocok.</td></tr>`; }
   renderScrollStatus('pg-inventory', 'inv-scroll-sentinel', Math.min(ui.invPage*PAGE_SIZE, rows.length), rows.length, 'inventory');
   observeSentinel('inv-scroll-sentinel', () => { ui.invPage++; renderInventoryTab(true); });
   updateFilterDot('inventory');
@@ -4377,6 +4454,7 @@ async function submitManualTrx(e){
 
 function renderTransactionTab(append){
   const wh = document.getElementById('trx-filter-wh').value;
+  const materialFilter = document.getElementById('trx-filter-sku').value;
   const type = document.getElementById('trx-filter-type').value;
   const q = document.getElementById('trx-search').value.toLowerCase();
   const start = document.getElementById('trx-filter-start').value;
@@ -4394,6 +4472,7 @@ function renderTransactionTab(append){
     }
     return passDate &&
       (!wh || t['Origin WH ID']===wh || t['Dest WH ID']===wh) &&
+      (!materialFilter || t['Material ID']===materialFilter) &&
       (!type || String(t['Trx Type']).toUpperCase()===type) &&
       (!q || String(t['Material ID']).toLowerCase().includes(q) || String(t['Material Name']).toLowerCase().includes(q) || String(t['Reference No']).toLowerCase().includes(q));
   }).slice().reverse();
@@ -4621,6 +4700,51 @@ function poPricing(po){
 // Dipakai bareng oleh form Buat PO (single), Buat PO Bulk, dan filter tabel PO - semua butuh dropdown
 // supplier yang sama persis. includeAllOption=true nambahin opsi "Semua Supplier" di paling atas,
 // khusus dropdown filter (form create tetap wajib pilih 1 supplier, jadi tidak dipakai di situ).
+function populateMaterialSkuOptions(selectId, warehouseSelectId){
+  const el = document.getElementById(selectId);
+  if (!el) return;
+  const whId = document.getElementById(warehouseSelectId)?.value || '';
+  const wh = whId ? (db.warehouses || []).find(w => w['Warehouse ID']===whId) : null;
+  const whName = wh ? wh['Warehouse Name'] : '';
+  const current = el.value;
+  const byId = new Map();
+  (db.materials || []).forEach(material => {
+    const id = String(material['Material ID'] || '');
+    const belongsToWarehouse = !whId || material['Warehouse Name']===whName || material['Warehouse ID']===whId;
+    if (!id || !belongsToWarehouse || byId.has(id)) return;
+    byId.set(id, String(material['Material Name'] || ''));
+  });
+  const options = Array.from(byId.entries()).sort((a,b)=>a[0].localeCompare(b[0],'id'));
+  el.innerHTML = '<option value="">Semua SKU Material</option>' + options.map(([id,name]) =>
+    `<option value="${esc(id)}">${esc(id)}${name ? ' — '+esc(name) : ''}</option>`
+  ).join('');
+  el.value = byId.has(current) ? current : '';
+}
+
+function populatePOMaterialFilterOptions(){
+  populateMaterialSkuOptions('po-filter-material','po-filter-wh');
+}
+
+function populateAllMaterialSkuFilters(){
+  populateMaterialSkuOptions('inv-filter-sku','inv-filter-wh');
+  populateMaterialSkuOptions('trx-filter-sku','trx-filter-wh');
+  populateMaterialSkuOptions('mat-filter-sku','mat-filter-wh');
+  populateMaterialSkuOptions('po-filter-material','po-filter-wh');
+}
+
+function onInventoryWarehouseFilterChange(){
+  populateMaterialSkuOptions('inv-filter-sku','inv-filter-wh');
+  ui.invPage=1; renderInventoryTab(); renderInventoryAreaUtilization();
+}
+function onTransactionWarehouseFilterChange(){
+  populateMaterialSkuOptions('trx-filter-sku','trx-filter-wh');
+  ui.trxPage=1; renderTransactionTab();
+}
+function onMaterialWarehouseFilterChange(){
+  populateMaterialSkuOptions('mat-filter-sku','mat-filter-wh');
+  ui.matPage=1; renderMaterialTab();
+}
+
 function populateSupplierSelect(selectId, includeAllOption){
   const el = document.getElementById(selectId);
   if (!el) return;
@@ -4886,13 +5010,75 @@ async function submitCreatePOBulk(e){
   else showToast(result.message || 'Gagal membuat PO bulk.', 'error');
 }
 
+function getPODateRange(preset){
+  const todayStr = getWIBDateString();
+  const [year, month] = todayStr.split('-').map(Number);
+  const pad = value => String(value).padStart(2,'0');
+  const asDate = date => date.getUTCFullYear() + '-' + pad(date.getUTCMonth()+1) + '-' + pad(date.getUTCDate());
+  if (preset === 'previous') {
+    const firstPrevious = new Date(Date.UTC(year, month-2, 1));
+    const lastPrevious = new Date(Date.UTC(year, month-1, 0));
+    return { start: asDate(firstPrevious), end: asDate(lastPrevious) };
+  }
+  return { start: year + '-' + pad(month) + '-01', end: todayStr };
+}
+
+function setPODatePreset(preset, shouldRender){
+  const range = getPODateRange(preset);
+  const startEl = document.getElementById('po-filter-start');
+  const endEl = document.getElementById('po-filter-end');
+  if (!startEl || !endEl) return;
+  startEl.value = range.start;
+  endEl.value = range.end;
+  const minDate = getPODateRange('previous').start;
+  const maxDate = getWIBDateString();
+  startEl.min = minDate; endEl.min = minDate;
+  startEl.max = maxDate; endEl.max = maxDate;
+  ui.poPage = 1;
+  if (shouldRender !== false) renderPOTab();
+}
+
+function onPODateRangeChange(){
+  const startEl = document.getElementById('po-filter-start');
+  const endEl = document.getElementById('po-filter-end');
+  const start = startEl.value, end = endEl.value;
+  const minDate = getPODateRange('previous').start;
+  const maxDate = getWIBDateString();
+  startEl.min = minDate; endEl.min = minDate;
+  startEl.max = maxDate; endEl.max = maxDate;
+  if (!start || !end || start > end) {
+    showToast('Isi tanggal mulai dan sampai dengan rentang yang benar.', 'warning');
+    setPODatePreset('current', false);
+  } else {
+    const startTs = Date.parse(start + 'T00:00:00Z');
+    const endTs = Date.parse(end + 'T00:00:00Z');
+    const days = Math.floor((endTs - startTs) / 86400000) + 1;
+    if (days > 31) {
+      showToast('Rentang tanggal maksimal 1 bulan. Pilih Bulan Ini atau Bulan Lalu.', 'warning');
+      setPODatePreset('current', false);
+    }
+  }
+  ui.poPage = 1;
+  renderPOTab();
+}
+
+function onPoWarehouseFilterChange(){
+  populatePOMaterialFilterOptions();
+  ui.poPage = 1;
+  renderPOTab();
+}
+
 function renderPOTab(append){
   const whFilter = document.getElementById('po-filter-wh').value;
   const statusFilter = document.getElementById('po-filter-status').value;
   const supplierFilter = document.getElementById('po-filter-supplier').value;
+  const materialFilter = document.getElementById('po-filter-material').value;
+  const startEl = document.getElementById('po-filter-start');
+  const endEl = document.getElementById('po-filter-end');
+  if (!startEl.value || !endEl.value) setPODatePreset('current', false);
+  const start = startEl.value;
+  const end = endEl.value;
   const onlyOverdue = document.getElementById('po-filter-overdue').checked;
-  const start = document.getElementById('po-filter-start').value;
-  const end = document.getElementById('po-filter-end').value;
   const approveStart = document.getElementById('po-filter-approve-start').value;
   const approveEnd = document.getElementById('po-filter-approve-end').value;
   const diterimaStart = document.getElementById('po-filter-diterima-start').value;
@@ -4940,6 +5126,7 @@ function renderPOTab(append){
       (!whFilter || po['Destination WH ID']===whFilter) &&
       (!statusFilter || (po['PO Status']||'OPEN')===statusFilter) &&
       (!supplierFilter || po['Supplier ID']===supplierFilter) &&
+      (!materialFilter || po['Material ID']===materialFilter) &&
       (!onlyOverdue || poIsOverdue(po)) &&
       (!q || String(po['PO Number']).toLowerCase().includes(q) || String(po['Material ID']).toLowerCase().includes(q) || poMaterialName(po).toLowerCase().includes(q));
   }).slice().reverse();
@@ -5000,7 +5187,7 @@ function renderPOTab(append){
   const getCbm = buildMaterialCbmIndex();
   const rowsHtml = items.map(po => {
     const status = po['PO Status'] || 'OPEN';
-    const badge = { OPEN:'bg-slate-100 text-slate-600', APPROVED:'bg-slate-800 text-white', PARTIAL:'bg-amber-100 text-amber-700', COMPLETED:'bg-emerald-100 text-emerald-700', CANCELLED:'bg-red-100 text-red-600' }[status] || 'bg-slate-100 text-slate-600';
+    const badge = { OPEN:'bg-slate-100 text-slate-600', APPROVED:'bg-slate-800 text-white', PARTIAL:'bg-amber-100 text-amber-700', COMPLETED:'bg-emerald-100 text-emerald-700', CANCELLED:'bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-200' }[status] || 'bg-slate-100 text-slate-600';
     const qtyOrdered = Number(po['Qty Ordered']||0);
     const qtyApprovedRaw = po['Qty Approved'];
     const qtyApproved = (qtyApprovedRaw!==undefined && qtyApprovedRaw!=='') ? Number(qtyApprovedRaw) : null;
@@ -5144,7 +5331,7 @@ async function submitApprovePO(e){
 async function cancelPO(poNumber){
   if (!(await confirmDialog('Batalkan PO?', `PO ${poNumber} akan dibatalkan dan tidak bisa diproses lebih lanjut. Aksi ini tidak bisa dibatalkan balik.`))) return;
   const result = await apiPost({ action:'CANCEL_PO', poNumber });
-  if (result.success) { showToast(result.message,'success'); await fetchPartialData(['purchaseOrders']); } else showToast(result.message,'error');
+  if (result.success) { showToast(result.message,'cancel'); await fetchPartialData(['purchaseOrders']); } else showToast(result.message,'error');
 }
 function openReceivePOModal(poNumber, sisa){
   const po = db.purchaseOrders.find(p => p['PO Number']===poNumber);
@@ -6541,10 +6728,11 @@ function populateMaterialKategoriFilter(){
 }
 function renderMaterialTab(append){
   const wh = document.getElementById('mat-filter-wh').value;
+  const materialFilter = document.getElementById('mat-filter-sku').value;
   const kategori = document.getElementById('mat-filter-kategori').value;
   const q = document.getElementById('mat-search').value.toLowerCase();
   const whName = wh ? (db.warehouses.find(w=>w['Warehouse ID']===wh)||{})['Warehouse Name'] : null;
-  let rows = db.materials.filter(m => (!whName || m['Warehouse Name']===whName) && (!kategori || m['Category']===kategori) && (!q || String(m['Material Name']).toLowerCase().includes(q) || String(m['Material ID']).toLowerCase().includes(q)));
+  let rows = db.materials.filter(m => (!whName || m['Warehouse Name']===whName) && (!materialFilter || m['Material ID']===materialFilter) && (!kategori || m['Category']===kategori) && (!q || String(m['Material Name']).toLowerCase().includes(q) || String(m['Material ID']).toLowerCase().includes(q)));
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   ui.matPage = Math.min(Math.max(1, ui.matPage), totalPages);
   const pageStart = append ? (ui.matPage-1) * PAGE_SIZE : 0;
@@ -7409,8 +7597,24 @@ function openCreatePOModalPrefilled(whId, materialId, qty){
   openCreatePOModal();
   document.getElementById('po-mat').value = materialId;
   onPoMaterialChange(); // set ulang harga satuan ke material yang benar-benar dipilih (bukan default pilihan pertama dropdown)
-  document.getElementById('po-qty').value = Math.max(1, Math.ceil(Number(qty)||0));
+  const qtyValue = Number(qty);
+  document.getElementById('po-qty').value = Number.isFinite(qtyValue) && qtyValue > 0 ? Math.max(1, Math.ceil(qtyValue)) : '';
   updatePoSummary();
+}
+
+async function openInventoryRequestPO(whId, materialId){
+  if (!can('po','c')) {
+    showToast('Anda tidak memiliki akses untuk membuat Purchase Order.', 'error');
+    return;
+  }
+  const material = findMaterialMaster(materialId, whId);
+  if (!material) {
+    showToast('Data material untuk gudang ini tidak ditemukan.', 'error');
+    return;
+  }
+  await switchTab('po');
+  openCreatePOModalPrefilled(whId, materialId);
+  showToast('Gudang dan SKU sudah diisi. Silakan pilih supplier dan jumlah PO.', 'info');
 }
 
 
