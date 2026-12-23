@@ -2988,7 +2988,7 @@ function exportCsv(which){
       if (typeFilter && String(t['Trx Type']).toUpperCase() !== typeFilter.toUpperCase()) return false;
       if (startF && dStr < startF) return false;
       if (endF && dStr > endF) return false;
-      if (searchStr && !String(t['Material Name']||'').toLowerCase().includes(searchStr) && !String(t['Reference No']||'').toLowerCase().includes(searchStr)) return false;
+      if (searchStr && !String(t['Material Name']||'').toLowerCase().includes(searchStr) && !String(t['Reference No']||'').toLowerCase().includes(searchStr) && !String(t['Buyer']||'').toLowerCase().includes(searchStr)) return false;
       return true;
     });
     const cols = [
@@ -4824,10 +4824,11 @@ function recalculateSalesForm(){
   const st=document.getElementById('sale-subtotal'), tt=document.getElementById('sale-total');
   if(st)st.textContent=salesMoney_(subtotal); if(tt)tt.textContent=salesMoney_(total);
   const err=document.getElementById('sale-form-error');
-  const stockError=items.some(x=>x.qty>x.available);
-  const invalid=items.some(x=>!x.qty||x.qty<=0||x.qty>x.available||x.sellingPrice<0)||discount>subtotal||items.length===0;
+  const qtyBySku={};items.forEach(x=>{if(!qtyBySku[x.materialId])qtyBySku[x.materialId]={qty:0,available:x.available};qtyBySku[x.materialId].qty+=x.qty;});
+  const stockError=Object.keys(qtyBySku).some(id=>qtyBySku[id].qty>qtyBySku[id].available);
+  const invalid=items.some(x=>!x.qty||x.qty<=0||x.sellingPrice<0)||stockError||discount>subtotal||items.length===0;
   if(err){
-    err.textContent=stockError?'Qty penjualan melebihi stok tersedia.':discount>subtotal?'Diskon melebihi subtotal.':items.length===0?'Tambahkan minimal satu material.':'Periksa qty dan harga jual.';
+    err.textContent=stockError?'Total qty SKU melebihi stok tersedia di gudang.':discount>subtotal?'Diskon melebihi subtotal.':items.length===0?'Tambahkan minimal satu material.':'Periksa qty dan harga jual.';
     err.classList.toggle('hidden',!invalid);
   }
   return {items,subtotal,discount,total,invalid};
