@@ -2372,12 +2372,12 @@ let permMatrixState = null;
 // Tab yang tidak terdaftar di sini (atau array kosong) berarti cuma butuh CORE_KEYS.
 const CORE_KEYS = ['warehouses', 'materials', 'suppliers', 'supplierPricelist', 'inventoryAreas', 'rolePermissionMatrix'];
 const TAB_DATA_KEYS = {
-  reports:             ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs', 'salesHeaders', 'salesDetails', 'salesPayments'],
+  reports:             ['warehouses', 'inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs', 'salesHeaders', 'salesDetails', 'salesPayments'],
   dashboard:          ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'clientOrderLogs'],
   warehouse_compare:  ['inventory', 'transactionLogs', 'packLogs', 'purchaseOrders', 'operationalCases', 'productivityLogs', 'clientOrderLogs', 'packCategories', 'productionTargets', 'overheadCosts', 'hppSettings'],
   inventory:          ['inventory', 'transactionLogs'],
   transaction:        ['transactionLogs'],
-  sales:               ['inventory', 'salesHeaders', 'salesDetails', 'salesBuyers', 'salesPayments'],
+  sales:               ['warehouses', 'materials', 'inventory', 'salesHeaders', 'salesDetails', 'salesBuyers', 'salesPayments'],
   outbound:           ['packCategories', 'bomRecipes', 'inventory', 'packLogs'],
   po:                 ['purchaseOrders'],
   cases:              ['operationalCases', 'slaSettings'],
