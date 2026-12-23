@@ -1060,11 +1060,11 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
       <div id="modal-sale-payment" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 p-4">
         <div class="w-full max-w-md rounded-xl bg-white shadow-2xl p-5 space-y-4">
           <div class="flex items-center justify-between"><div><h3 class="font-bold text-slate-900">Catat Pembayaran</h3><p id="sale-payment-invoice" class="text-xs text-slate-400"></p></div><button type="button" onclick="closeSalePaymentModal()" class="rounded-lg p-2 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-          <input id="sale-payment-no" type="hidden">
+          <input id="sale-payment-no" type="hidden"><input id="sale-payment-request-id" type="hidden">
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Pembayaran (Rp)</label><input id="sale-payment-amount" type="number" min="1" step="1" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div>
           <div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold text-slate-600 mb-1">Metode</label><select id="sale-payment-method" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"><option>TRANSFER</option><option>CASH</option><option>QRIS</option><option>LAINNYA</option></select></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label><input id="sale-payment-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"></div></div>
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Referensi / Catatan</label><input id="sale-payment-ref" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm" placeholder="Nomor transfer (opsional)"></div>
-          <div class="flex justify-end gap-2"><button type="button" onclick="closeSalePaymentModal()" class="px-3 py-2 rounded-lg border text-xs font-semibold">Batal</button><button type="button" onclick="submitSalePayment()" class="px-4 py-2 rounded-lg bg-rose-800 text-white text-xs font-semibold">Simpan Pembayaran</button></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeSalePaymentModal()" class="px-3 py-2 rounded-lg border text-xs font-semibold">Batal</button><button id="sale-payment-submit" type="button" onclick="submitSalePayment()" class="px-4 py-2 rounded-lg bg-rose-800 text-white text-xs font-semibold">Simpan Pembayaran</button></div>
         </div>
       </div>
 
@@ -4729,6 +4729,7 @@ function renderTransactionTab(append){
 // ════════════════════════════════════════════════════════════════
 const SALES_DATA_KEYS = ['salesHeaders','salesDetails','salesBuyers','salesPayments'];
 let _salesSubmitting = false;
+let _salePaymentSubmitting = false;
 let _salesLineCounter = 0;
 
 function salesToday_(){ return typeof getWIBDateString === 'function' ? getWIBDateString() : new Date().toISOString().slice(0,10); }
@@ -4942,6 +4943,7 @@ function openSalePaymentModal(salesNo){
   const sale=(db.salesHeaders||[]).find(x=>x['Sales No']===salesNo);if(!sale)return;
   if(!can('sales','u')||!canSeeNominal()){showToast('Izin Lihat Nominal Harga diperlukan untuk pembayaran.','error');return;}
   document.getElementById('sale-payment-no').value=salesNo;
+  document.getElementById('sale-payment-request-id').value=salesRequestId_();
   document.getElementById('sale-payment-invoice').textContent=sale['Invoice No']+' · Sisa '+salesMoney_(sale['Balance (Rp)']);
   document.getElementById('sale-payment-amount').value=Math.max(0,Number(sale['Balance (Rp)']||0));
   document.getElementById('sale-payment-date').value=salesToday_();
@@ -4952,15 +4954,21 @@ function closeSalePaymentModal(){
   const el=document.getElementById('modal-sale-payment');el?.classList.add('hidden');el?.classList.remove('flex');
 }
 async function submitSalePayment(){
+  if(_salePaymentSubmitting)return;
+  const submitButton=document.getElementById('sale-payment-submit');
   const salesNo=document.getElementById('sale-payment-no').value;
   const amount=Number(document.getElementById('sale-payment-amount').value||0);
   if(!amount||amount<=0){showToast('Nominal pembayaran harus lebih dari nol.','error');return;}
-  const r=await apiPost({action:'ADD_SALE_PAYMENT',salesNo:salesNo,amount:amount,clientRequestId:salesRequestId_(),
-    paymentMethod:document.getElementById('sale-payment-method').value,
-    paymentDate:document.getElementById('sale-payment-date').value,
-    reference:document.getElementById('sale-payment-ref').value.trim()});
-  if(!r?.success){showToast(r?.message||'Pembayaran gagal dicatat.','error');return;}
-  closeSalePaymentModal();await refreshSalesData();showToast(r.message,'success');
+  _salePaymentSubmitting=true;if(submitButton)submitButton.disabled=true;
+  try{
+    const r=await apiPost({action:'ADD_SALE_PAYMENT',salesNo:salesNo,amount:amount,clientRequestId:document.getElementById('sale-payment-request-id').value,
+      paymentMethod:document.getElementById('sale-payment-method').value,
+      paymentDate:document.getElementById('sale-payment-date').value,
+      reference:document.getElementById('sale-payment-ref').value.trim()});
+    if(!r?.success)throw new Error(r?.message||'Pembayaran gagal dicatat.');
+    closeSalePaymentModal();await refreshSalesData();showToast(r.message,'success');
+  }catch(err){showToast(err.message||'Pembayaran gagal dicatat.','error');}
+  finally{_salePaymentSubmitting=false;if(submitButton)submitButton.disabled=false;}
 }
 function printSaleInvoice(salesNo){
   const sale=(db.salesHeaders||[]).find(x=>x['Sales No']===salesNo);
