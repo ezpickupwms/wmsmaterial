@@ -812,6 +812,7 @@
       if (r.visibility.sales) {
         XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesHeaders, vis)), "Invoice Penjualan");
         XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesDetails, vis)), "Detail Penjualan");
+        XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesPayments, vis)), "Pembayaran Penjualan");
         XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.salesByBuyer, vis)), "Penjualan per Buyer");
         XLSX.utils.book_append_sheet(wb, reportRowsToSheet(XLSX, exportSafeRows(r.topSalesMaterials, vis)), "Top Material Terjual");
       }
