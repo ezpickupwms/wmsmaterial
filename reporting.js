@@ -399,10 +399,12 @@
     salesDetails.forEach(function (x) {
       var sale = saleNoSet[String(x["Sales No"] || "")];
       var id = String(x["Material ID"] || "—"), key = id + "||" + String(sale["Warehouse ID"] || "—");
-      var qty = n(x["Qty"]), revenue = n(x["Subtotal (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
-      salesQty += qty; salesByBuyerMap[buyer].qtySold += qty; salesByBuyerMap[buyer].revenueRp += revenue;
+      var qty = n(x["Qty"]), lineSubtotal = n(x["Subtotal (Rp)"]), buyer = String(sale["Buyer Name"] || "Buyer tidak diketahui");
+      var saleSubtotal = n(sale["Subtotal (Rp)"]), saleDiscount = n(sale["Discount (Rp)"]);
+      var netLineRevenue = saleSubtotal > 0 ? lineSubtotal * Math.max(0, saleSubtotal - saleDiscount) / saleSubtotal : 0;
+      salesQty += qty; salesByBuyerMap[buyer].qtySold += qty;
       if (!salesMaterialMap[key]) salesMaterialMap[key] = { materialId: id, materialName: x["Material Name"] || id, warehouseId: sale["Warehouse ID"] || "—", qtySold: 0, revenueRp: 0 };
-      salesMaterialMap[key].qtySold += qty; salesMaterialMap[key].revenueRp += revenue;
+      salesMaterialMap[key].qtySold += qty; salesMaterialMap[key].revenueRp += netLineRevenue;
     });
     var salesSummary = { invoiceCount: salesHeaders.length, qtySold: salesQty, revenueRp: salesRevenueRp, paidRp: salesPaidRp, balanceRp: salesBalanceRp };
     var salesByBuyer = Object.keys(salesByBuyerMap).map(function (k) { return salesByBuyerMap[k]; }).sort(function (a, b) { return b.revenueRp - a.revenueRp; });
