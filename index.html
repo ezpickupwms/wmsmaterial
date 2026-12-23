@@ -1507,7 +1507,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
                 <h3 id="capacity-detail-title" class="font-display font-bold text-slate-900"></h3>
                 <span id="capacity-detail-badge" class="flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
               </div>
-              <p class="text-xs text-slate-400 mb-4">Dihitung otomatis dari stok material saat ini &amp; resep BOM — tidak perlu input target.</p>
+              <p class="text-xs text-slate-400 mb-4">Dihitung dari stok tersedia aktual &amp; resep BOM. Safety Stock tetap ditampilkan sebagai referensi, tetapi tidak dikurangi dari batas kapasitas produksi.</p>
 
               <div class="grid grid-cols-2 gap-3 mb-4">
                 <div class="bg-slate-50 rounded-lg p-4">
@@ -7966,7 +7966,8 @@ function productionCapacityForCategory(whId, code){
     const baseUOM = mat ? (mat['UOM']||'') : '';
 
     const usagePerPackBase = mat ? convertToBaseUnitClient(usagePerPack, mat) : usagePerPack;
-    const usable = Math.max(0, available - safetyStock);
+    // Kapasitas produksi memakai seluruh stok tersedia aktual; safety stock hanya ditampilkan sebagai referensi.
+    const usable = Math.max(0, available);
     const maxFromThis = usagePerPackBase > 0 ? Math.floor(usable / usagePerPackBase) : Infinity;
     const invByMat = dataIndex_().invByWhId[whId];
     const invRow = invByMat ? invByMat[it['Material ID']] : null;
