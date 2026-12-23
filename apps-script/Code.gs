@@ -319,7 +319,7 @@ const SHEET_HEADERS = {
   [SHEETS.SALES_HEADER]: ["Sales No", "Invoice No", "Date", "Warehouse ID", "Buyer ID", "Buyer Name", "Buyer Address", "Buyer Contact", "Status", "Payment Status", "Subtotal (Rp)", "Discount (Rp)", "Total (Rp)", "Paid (Rp)", "Balance (Rp)", "Notes", "Created By", "Created At", "Confirmed By", "Confirmed At", "Cancelled By", "Cancelled At", "Client Request ID"],
   [SHEETS.SALES_DETAIL]: ["Sales No", "Line No", "Material ID", "Material Name", "UOM", "Qty", "Selling Price (Rp)", "Subtotal (Rp)", "Unit Cost Snapshot (Rp)", "Total Cost Snapshot (Rp)"],
   [SHEETS.SALES_BUYER]: ["Buyer ID", "Buyer Name", "Address", "Contact", "Email", "Status", "Created At", "Created By"],
-  [SHEETS.SALES_PAYMENT]: ["Payment ID", "Sales No", "Invoice No", "Payment Date", "Amount (Rp)", "Payment Method", "Reference", "Notes", "Recorded By", "Recorded At", "Payment Request ID"],
+  [SHEETS.SALES_PAYMENT]: ["Payment ID", "Sales No", "Invoice No", "Payment Date", "Amount (Rp)", "Payment Method", "Reference", "Notes", "Recorded By", "Recorded At", "Payment Request ID", "Cumulative Paid (Rp)", "Balance After (Rp)"],
   [SHEETS.PURCHASE_ORDER]: ["PO Number", "Destination WH ID", "Supplier ID", "Supplier Name", "Material ID", "Order Date", "Expected Date", "Actual Date", "Waktu Diterima", "Qty Ordered", "Qty Approved", "Qty Received", "PO Status", "Delivery Performance", "Harga Satuan (Rp)", "Diskon (Rp)", "Ongkir (Rp)", "Landed Unit Cost (Rp)"],
   [SHEETS.PACK_CATEGORIES]: ["Warehouse ID", "Pack Category Code", "Pack Size Name", "Dimensions (L x W x H cm)", "Max Volumetric Weight (kg)", "Default Primary Material ID", "Material lainnya", "Target Merchant / Product Type", "Total Material Cost (Rp)"],
   [SHEETS.BOM_RECIPE]: ["Warehouse ID", "Pack Category Code", "Material ID", "Material Name", "qty", "konversi UOM", "konversi unit cost", "Usage Qty", "UOM", "Subtotal Cost"],
@@ -708,7 +708,7 @@ function doGet(e) {
         if (!canSeeSalesFinancial_(session.role)) {
           (resp.salesHeaders || []).forEach(x => { ["Subtotal (Rp)", "Discount (Rp)", "Total (Rp)", "Paid (Rp)", "Balance (Rp)"].forEach(k => x[k] = null); });
           (resp.salesDetails || []).forEach(x => { ["Selling Price (Rp)", "Subtotal (Rp)", "Unit Cost Snapshot (Rp)", "Total Cost Snapshot (Rp)"].forEach(k => x[k] = null); });
-          (resp.salesPayments || []).forEach(x => { x["Amount (Rp)"] = null; });
+          (resp.salesPayments || []).forEach(x => { ["Amount (Rp)", "Cumulative Paid (Rp)", "Balance After (Rp)"].forEach(k => x[k] = null); });
         }
       }
     }
@@ -1253,6 +1253,9 @@ function handleAddSalePayment(payload, session) {
   if (!isFinite(amount) || amount <= 0) return createJsonResponse({ success: false, message: "Nominal pembayaran harus lebih besar dari 0." });
   if (amount > balance) return createJsonResponse({ success: false, message: "Nominal melebihi sisa tagihan " + balance + "." });
 
+  const newPaid = paid + amount;
+  const newBalance = Math.max(0, total - newPaid);
+  const payStatus = newBalance <= 0 ? "PAID" : "PARTIAL";
   const now = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss");
   const paymentSeq = nextSalesSequence_("SALEPAY");
   const paymentId = "PAY-" + paymentSeq.year + "-" + String(paymentSeq.sequence).padStart(6, "0");
@@ -1261,11 +1264,9 @@ function handleAddSalePayment(payload, session) {
     "Payment ID": paymentId, "Sales No": sale["Sales No"], "Invoice No": sale["Invoice No"],
     "Payment Date": payload.paymentDate || Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd"),
     "Amount (Rp)": amount, "Payment Method": payload.paymentMethod || "TRANSFER",
-    "Reference": payload.reference || "", "Notes": payload.notes || "", "Recorded By": operator, "Recorded At": now, "Payment Request ID": requestId
+    "Reference": payload.reference || "", "Notes": payload.notes || "", "Recorded By": operator, "Recorded At": now, "Payment Request ID": requestId,
+    "Cumulative Paid (Rp)": newPaid, "Balance After (Rp)": newBalance
   }]);
-  const newPaid = paid + amount;
-  const newBalance = Math.max(0, total - newPaid);
-  const payStatus = newBalance <= 0 ? "PAID" : "PARTIAL";
   updateRowByHeader(SHEETS.SALES_HEADER, sale._row, { "Paid (Rp)": newPaid, "Balance (Rp)": newBalance, "Payment Status": payStatus });
   return createJsonResponse({ success: true, paymentId: paymentId, paymentStatus: payStatus, balance: newBalance, message: "Pembayaran berhasil dicatat." });
 }
