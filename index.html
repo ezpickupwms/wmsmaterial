@@ -4716,7 +4716,6 @@ function SalesMaterialPage(props) {
   const [submitting,setSubmitting] = React.useState(false);
   const [expandedSale,setExpandedSale] = React.useState("");
   const nextLineId = React.useRef(2);
-  React.useEffect(() => { if(typeof lucide!=="undefined") lucide.createIcons(); });
 
   const warehouses = props.warehouses || [];
   const wh = warehouses.find(w => w["Warehouse ID"] === (props.defaultWarehouseId || warehouseId)) || warehouses[0] || null;
@@ -4811,7 +4810,8 @@ function SalesMaterialPage(props) {
     (!statusFilter||String(x.Status||"").toUpperCase()===statusFilter) &&
     (!query||[x["Invoice No"],x["Sales No"],x["Buyer Name"],x["Warehouse ID"]].some(v=>String(v||"").toLowerCase().includes(query)))
   ).slice().sort((a,b)=>String(b["Created At"]||b.Date||"").localeCompare(String(a["Created At"]||a.Date||"")));
-  const actionButton=(title,icon,onClick,color) => h("button",{type:"button",className:"sales-action",title,onClick,style:{color:color||"#59677a"}},h("i",{"data-lucide":icon,className:"w-3.5 h-3.5"}));
+  const actionSymbols={"list":"≡","chevron-up":"⌃","check-circle":"✓","trash-2":"×","printer":"▤","wallet":"＄","ban":"⊘","receipt":"▣"};
+  const actionButton=(title,icon,onClick,color) => h("button",{type:"button",className:"sales-action",title,onClick,style:{color:color||"#59677a",fontWeight:800,fontSize:14}},actionSymbols[icon]||"·");
   const historyRows=history.map(x=>{
     const salesNo=String(x["Sales No"]||"");
     const status=String(x.Status||"").toUpperCase();
@@ -4870,14 +4870,14 @@ function SalesMaterialPage(props) {
       h("div",null,h("label",{className:"sales-label"},"Harga Jual / Unit"),h("input",{className:"sales-price-input",type:"number",min:"0",step:"1",value:line.sellingPrice,onChange:e=>patchLine(line.id,{sellingPrice:e.target.value}),placeholder:"Isi harga",inputMode:"numeric"})),
       h("div",null,h("label",{className:"sales-label"},"Qty"),h("input",{className:"sales-qty-input",type:"number",min:"0.001",step:"0.001",value:line.qty,onChange:e=>patchLine(line.id,{qty:e.target.value}),inputMode:"decimal"})),
       h("div",{className:"subtotal-cell"},h("label",{className:"sales-label"},"Subtotal"),h("div",{className:"sales-subtotal"},material?money(line.subtotal):"—"),material&&line.price!==null?h("div",{className:"sales-hint",style:{textAlign:"right",color:line.margin<0?"#b33a3a":"#18805c"}},(line.margin<0?"Rugi":"Margin")+" "+money(line.margin)):""),
-      h("div",{className:"remove-cell"},h("button",{type:"button",className:"sales-remove",title:"Hapus baris material",onClick:()=>removeLine(line.id)},h("i",{"data-lucide":"trash-2",className:"w-4 h-4"})))
+      h("div",{className:"remove-cell"},h("button",{type:"button",className:"sales-remove",title:"Hapus baris material",onClick:()=>removeLine(line.id),style:{fontSize:17,lineHeight:1}},"×"))
     );
   });
 
   return h("div",{className:"sales-react"},
     h("div",{className:"sales-top"},
       h("div",null,h("div",{className:"sales-eyebrow"},"INVENTORY COMMERCE"),h("h2",{className:"sales-title"},"Penjualan Material"),h("p",{className:"sales-subtitle"},"Kelola penjualan stok gudang, invoice, dan pembayaran buyer dalam satu alur.")),
-      h("span",{className:"sales-pill"},h("i",{"data-lucide":"package-check",className:"w-3.5 h-3.5"}),"Stok terhubung langsung")
+      h("span",{className:"sales-pill"},h("span",{style:{fontSize:8,color:"#278365"}},"●"),"Stok terhubung langsung")
     ),
     h("div",{className:"sales-kpis"},
       kpi("Invoice aktif",confirmedSales.length.toLocaleString("id-ID"),"Sudah dikonfirmasi"),
@@ -4903,7 +4903,7 @@ function SalesMaterialPage(props) {
           h("div",{className:"sales-lines"},
             h("div",{className:"sales-lines-toolbar"},
               h("div",null,h("h4",{className:"sales-section-title"},"Daftar material"),h("p",{className:"sales-section-note"},"HPP mengikuti master material dan konversi satuan gudang.")),
-              h("button",{type:"button",className:"sales-add",onClick:addLine},h("i",{"data-lucide":"plus",className:"w-3.5 h-3.5"}),"Tambah SKU")
+              h("button",{type:"button",className:"sales-add",onClick:addLine},h("span",{style:{fontSize:15,lineHeight:1}},"+"),"Tambah SKU")
             ),
             h("div",{className:"sales-line-head"},h("span",null,"Material / SKU"),h("span",{style:{textAlign:"right"}},"Available"),h("span",{style:{textAlign:"right"}},"HPP / unit"),h("span",{style:{textAlign:"right"}},"Harga jual"),h("span",{style:{textAlign:"right"}},"Qty"),h("span",{style:{textAlign:"right"}},"Subtotal"),h("span",null)),
             ...lineNodes,
@@ -4950,7 +4950,7 @@ function SalesMaterialPage(props) {
           h("select",{className:"sales-history-select",value:statusFilter,onChange:e=>setStatusFilter(e.target.value)},
             h("option",{value:""},"Semua status"),h("option",{value:"DRAFT"},"Draft"),h("option",{value:"CONFIRMED"},"Confirmed"),h("option",{value:"CANCELLED"},"Cancelled")
           ),
-          h("button",{type:"button",className:"sales-action",title:"Refresh data",onClick:()=>refreshSalesData()},h("i",{"data-lucide":"refresh-cw",className:"w-3.5 h-3.5"}))
+          h("button",{type:"button",className:"sales-action",title:"Refresh data",onClick:()=>refreshSalesData(),style:{fontWeight:800,fontSize:15}},"↻")
         )
       ),
       h("div",{className:"sales-history-scroll"},
@@ -5004,7 +5004,6 @@ function renderSalesTab(){
     defaultWarehouseId:currentUser?.resolvedWarehouseId||"",
     canMoney:canSeeNominal(),canCreate:can("sales","c"),canUpdate:can("sales","u"),canDelete:can("sales","d")
   }));
-  if(typeof lucide!=="undefined") requestAnimationFrame(()=>lucide.createIcons());
 }
 
 function salesMaterialsForWarehouse_(wh){
