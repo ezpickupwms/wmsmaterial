@@ -339,7 +339,7 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
       </div>
     </div>
     <div class="flex items-center gap-3">
-      <button onclick="switchTab('dashboard')" class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition" title="Notifikasi stok kritis">
+      <button onclick="openStockAlerts()" class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition" title="Notifikasi stok perlu perhatian">
         <i data-lucide="bell" class="h-4.5 w-4.5"></i>
         <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
       </button>
@@ -3647,9 +3647,22 @@ function updateSidebarBadges(){
 // ════════════════════════════════════════════════════════════════
 // BAGIAN: HALAMAN: DASHBOARD
 // ════════════════════════════════════════════════════════════════
+async function openStockAlerts(){
+  await switchTab('dashboard');
+  const criticalCount = db.inventory.filter(i=>i['Status Alert']==='CRITICAL').length;
+  const reorderCount = db.inventory.filter(i=>i['Status Alert']==='REORDER').length;
+  if (criticalCount + reorderCount === 0) {
+    showToast('Tidak ada material yang perlu perhatian.', 'info');
+    return;
+  }
+  showToast(`Peringatan stok: ${criticalCount} CRITICAL dan ${reorderCount} REORDER. Periksa Master Inventory untuk tindak lanjut.`, 'warning');
+}
+
 function renderDashboard(){
   const totalVal = db.inventory.reduce((s,i)=>s+Number(i['Total Valuation (Rp)']||0),0);
   const critical = db.inventory.filter(i=>i['Status Alert']==='CRITICAL');
+  const reorder = db.inventory.filter(i=>i['Status Alert']==='REORDER');
+  const stockAlertsCount = critical.length + reorder.length;
   const pendingPO = db.purchaseOrders.filter(p=>p['PO Status']==='OPEN'||p['PO Status']==='APPROVED').length;
 
   const todayStr = getWIBDateString();
@@ -3674,7 +3687,7 @@ function renderDashboard(){
   const activeCases = db.operationalCases.filter(c => c['Status']==='Terbuka' || c['Status']==='Diproses').length;
   document.getElementById('kpi-case-active').textContent = activeCases;
   const notif = document.getElementById('notif-badge');
-  notif.textContent = critical.length; notif.classList.toggle('hidden', critical.length===0);
+  notif.textContent = stockAlertsCount; notif.classList.toggle('hidden', stockAlertsCount===0);
 
   const byWh = {};
   db.inventory.forEach(i => { const wh=i['Warehouse ID']||'-'; byWh[wh]=(byWh[wh]||0)+Number(i['Total Valuation (Rp)']||0); });
