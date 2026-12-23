@@ -1,7 +1,9 @@
 # Penjualan Material — Implementasi & QA
 
 ## Ruang lingkup
-Modul penjualan material untuk AKA Store dan buyer lain, memakai stok gudang yang sudah ada. Perubahan ini berada di branch `feat/material-sales` dan belum dirilis ke production.
+Modul penjualan material untuk AKA Store dan buyer lain, memakai stok gudang yang sudah ada.
+
+UI Penjualan Material menggunakan React 18.3.1 yang terisolasi di tab ini. Menu, dashboard, inventory, PO, Outbound Packing, dan modul WMS lain tetap menggunakan arsitektur yang sudah ada; tidak ada migrasi seluruh aplikasi ke React. Perubahan ini berada di branch `feat/material-sales` dan belum dirilis ke production.
 
 ## Alur
 1. Buat draft dari buyer, gudang sumber, dan satu atau lebih SKU. Draft tidak memengaruhi stok.
@@ -31,7 +33,7 @@ Kolom `Transaction Category` dan `Buyer` ditambahkan di akhir header `transactio
 Invoice memakai nomor otomatis `INV/WM/YYYY/######`. Bukti pembayaran memakai ID `PAY-YYYY-######`. Keduanya dapat dicetak dari riwayat penjualan. Snapshot saldo pembayaran memastikan cetak ulang kwitansi historis tidak berubah ketika ada pembayaran berikutnya.
 
 ## File dan API
-- Front end: `index.html`
+- Front end: `index.html` — React UI terisolasi, responsive, ringkasan transaksi, HPP/unit, harga jual/unit, margin, rincian HPP/harga jual per invoice.
 - Reporting: `reporting.js`
 - Backend source proposal: `apps-script/Code.gs`
 - Actions: `CREATE_SALE`, `CONFIRM_SALE`, `ADD_SALE_PAYMENT`, `CANCEL_SALE`
@@ -42,9 +44,13 @@ Invoice memakai nomor otomatis `INV/WM/YYYY/######`. Bukti pembayaran memakai ID
 - Simulasi pemisahan OUT lama/kosong kategori, OUT operasional, dan OUT penjualan.
 - Simulasi filter invoice: hanya CONFIRMED masuk omzet dan qty, DRAFT/CANCELLED dikecualikan.
 - Simulasi alokasi diskon per SKU: jumlah net per material sama dengan total invoice setelah diskon.
+- Simulasi komponen React dengan SKU berulang: qty gabungan di atas Available menonaktifkan simpan; qty sama dengan Available diizinkan; payload menyertakan buyer, SKU, qty, dan harga jual.
+- HPP per unit pada UI dan snapshot backend memakai rumus konversi `Unit Price (Rp) × konversi qty 2 / konversi qty 1`.
+- Laporan menampilkan total HPP penjualan dan margin kotor hanya dari invoice CONFIRMED.
 - Pemeriksaan statis pemisahan forecast/HPP, sheet, action, receipt snapshot, dan ekspor laporan.
 
 ## Belum dijalankan / perlu verifikasi manual
+- Uji browser visual desktop/mobile, termasuk pemuatan React UMD dari CDN, pengisian form, klik aksi, cetak invoice, dan dialog pembayaran.
 1. Login dan transaksi sungguhan pada Preview dengan Apps Script terbaru.
 2. Uji transaksi stok cukup/tidak cukup, dua baris SKU yang sama, konfirmasi berulang, pembatalan dan pemulihan stok, pembayaran parsial/lunas, serta cetak ulang invoice/kwitansi.
 3. Uji hak akses tiap role dan pembatasan gudang.
