@@ -1241,14 +1241,24 @@ function handleAddSalePayment(payload, session) {
   const requestId = String(payload.clientRequestId || "").trim();
   if (requestId) {
     const prior = sheetToJson(SHEETS.SALES_PAYMENT).find(x => String(x["Payment Request ID"] || "") === requestId);
-    if (prior) return createJsonResponse({ success: true, duplicate: true, paymentId: prior["Payment ID"], paymentStatus: "RECORDED", message: "Pembayaran ini sudah tercatat sebelumnya." });
+    if (prior) {
+      const priorSale = findSaleByNo_(prior["Sales No"]);
+      if (priorSale) {
+        const priorPayments = sheetToJson(SHEETS.SALES_PAYMENT).filter(x => String(x["Sales No"]) === String(priorSale["Sales No"]));
+        const paidTotal = priorPayments.reduce((sum, x) => sum + Number(x["Amount (Rp)"] || 0), 0);
+        const balanceTotal = Math.max(0, Number(priorSale["Total (Rp)"] || 0) - paidTotal);
+        updateRowByHeader(SHEETS.SALES_HEADER, priorSale._row, { "Paid (Rp)": paidTotal, "Balance (Rp)": balanceTotal, "Payment Status": balanceTotal <= 0 ? "PAID" : paidTotal > 0 ? "PARTIAL" : "UNPAID" });
+      }
+      return createJsonResponse({ success: true, duplicate: true, paymentId: prior["Payment ID"], paymentStatus: "RECORDED", message: "Pembayaran ini sudah tercatat sebelumnya." });
+    }
   }
   const sale = findSaleByNo_(payload.salesNo);
   if (!sale) return createJsonResponse({ success: false, message: "Nomor penjualan tidak ditemukan." });
   if (String(sale["Status"]).toUpperCase() !== "CONFIRMED") return createJsonResponse({ success: false, message: "Pembayaran hanya dapat dicatat untuk penjualan yang sudah dikonfirmasi." });
   const amount = Number(payload.amount);
   const total = Number(sale["Total (Rp)"] || 0);
-  const paid = Number(sale["Paid (Rp)"] || 0);
+  const paymentRows = sheetToJson(SHEETS.SALES_PAYMENT).filter(x => String(x["Sales No"]) === String(sale["Sales No"]));
+  const paid = paymentRows.reduce((sum, x) => sum + Number(x["Amount (Rp)"] || 0), 0);
   const balance = Math.max(0, total - paid);
   if (!isFinite(amount) || amount <= 0) return createJsonResponse({ success: false, message: "Nominal pembayaran harus lebih besar dari 0." });
   if (amount > balance) return createJsonResponse({ success: false, message: "Nominal melebihi sisa tagihan " + balance + "." });
@@ -1276,7 +1286,9 @@ function handleCancelSale(payload, session) {
   if (!sale) return createJsonResponse({ success: false, message: "Nomor penjualan tidak ditemukan." });
   const status = String(sale["Status"] || "").toUpperCase();
   if (status === "CANCELLED") return createJsonResponse({ success: false, message: "Penjualan sudah dibatalkan." });
-  if (Number(sale["Paid (Rp)"] || 0) > 0) return createJsonResponse({ success: false, message: "Penjualan sudah memiliki pembayaran. Proses pembatalan/refund harus dicatat terpisah agar saldo kas tetap dapat diaudit." });
+  const recordedPayments = sheetToJson(SHEETS.SALES_PAYMENT).filter(x => String(x["Sales No"]) === String(sale["Sales No"]));
+  const recordedPaid = recordedPayments.reduce((sum, x) => sum + Number(x["Amount (Rp)"] || 0), 0);
+  if (recordedPaid > 0) return createJsonResponse({ success: false, message: "Penjualan sudah memiliki pembayaran. Proses pembatalan/refund harus dicatat terpisah agar saldo kas tetap dapat diaudit." });
 
   if (status === "CONFIRMED") {
     const details = sheetToJson(SHEETS.SALES_DETAIL).filter(x => String(x["Sales No"]) === String(payload.salesNo));
