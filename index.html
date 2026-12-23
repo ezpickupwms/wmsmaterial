@@ -912,7 +912,10 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
               <th class="px-4 py-2.5">Gudang</th><th class="px-4 py-2.5">Material</th><th class="px-4 py-2.5">Bin</th>
               <th class="px-4 py-2.5">Satuan</th>
               <th class="px-4 py-2.5 text-right">On Hand</th><th class="px-4 py-2.5 text-right">Reserved</th><th class="px-4 py-2.5 text-right">Available</th>
-              <th class="px-4 py-2.5 text-right">Valuasi</th><th class="px-4 py-2.5 text-right">CBM</th><th class="px-4 py-2.5 text-center">Status</th>
+              <th class="px-4 py-2.5 text-right">Valuasi</th><th class="px-4 py-2.5 text-right">CBM</th>
+              <th class="px-4 py-2.5 text-right" title="Rata-rata Qty transaksi OUT selama 30 hari terakhir dibagi 30 hari kalender.">Avg / Hari</th>
+              <th class="px-4 py-2.5 text-right" title="Estimasi pemakaian 30 hari, dihitung dari rata-rata harian dikali 30.">Est. / Bulan</th>
+              <th class="px-4 py-2.5 text-center">Status</th>
               <th class="px-4 py-2.5 text-center" title="Estimasi dari tren pemakaian OUT 60 hari terakhir dibanding Lead Time material - beda dari kolom Status yang statis.">Prediksi<i data-lucide="info" class="h-2.5 w-2.5 inline ml-0.5 text-slate-300"></i></th>
             </tr></thead>
             <tbody id="tbl-inventory" class="divide-y divide-slate-100"></tbody>
@@ -4230,6 +4233,12 @@ function renderInventoryTab(append){
     const railColor = status==='CRITICAL' ? 'border-l-red-500' : status==='REORDER' ? 'border-l-amber-500' : 'border-l-emerald-500';
     const badgeColor = status==='CRITICAL' ? 'bg-red-100 text-red-700' : status==='REORDER' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
     const fc = stockForecastFor(fcIdx, i['Warehouse ID'], i['Material ID'], Number(i['Qty On Hand'])||0);
+    // Menggunakan basis yang sama dengan prediksi stok: transaksi OUT 30 hari terakhir.
+    // Rata-rata harian = total OUT 30 hari / 30; estimasi bulanan = rata-rata harian x 30.
+    const usageAvgPerDay = fc ? Number(fc.recentAvg)||0 : 0;
+    const usageEstimatePerMonth = usageAvgPerDay * 30;
+    const usageAvgPerDayText = usageAvgPerDay.toLocaleString('id-ID',{maximumFractionDigits:2});
+    const usageEstimatePerMonthText = usageEstimatePerMonth.toLocaleString('id-ID',{maximumFractionDigits:2});
     const cbmPerUnit = getCbm(i['Material ID'], i['Warehouse ID']);
     const cbmTotal = cbmPerUnit * Number(i['Qty On Hand']||0);
     return `<tr class="status-rail ${railColor} hover:bg-slate-50 transition">
@@ -4242,13 +4251,15 @@ function renderInventoryTab(append){
       <td class="px-4 py-2.5 text-right font-bold text-slate-900">${Number(i['Qty Available']||0).toLocaleString('id-ID')}</td>
       <td class="px-4 py-2.5 text-right text-slate-600">${formatRupiah(i['Total Valuation (Rp)'])}</td>
       <td class="px-4 py-2.5 text-right text-slate-500">${cbmPerUnit>0 ? cbmTotal.toLocaleString('id-ID',{maximumFractionDigits:3}) : '<span class="text-slate-300">-</span>'}</td>
+      <td class="px-4 py-2.5 text-right text-slate-600" title="Rata-rata transaksi OUT 30 hari terakhir">${usageAvgPerDayText}</td>
+      <td class="px-4 py-2.5 text-right font-medium text-slate-700" title="Estimasi pemakaian untuk 30 hari">${usageEstimatePerMonthText}</td>
       <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${esc(status)}</span></td>
       <td class="px-4 py-2.5 text-center">${forecastCellHtml(fc)}</td>
     </tr>`;
   }).join('');
   const tbl = document.getElementById('tbl-inventory');
   if (append) { if (items.length) tbl.insertAdjacentHTML('beforeend', rowsHtml); }
-  else { tbl.innerHTML = items.length ? rowsHtml : `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400 text-sm">Tidak ada data inventory yang cocok.</td></tr>`; }
+  else { tbl.innerHTML = items.length ? rowsHtml : `<tr><td colspan="13" class="px-4 py-8 text-center text-slate-400 text-sm">Tidak ada data inventory yang cocok.</td></tr>`; }
   renderScrollStatus('pg-inventory', 'inv-scroll-sentinel', Math.min(ui.invPage*PAGE_SIZE, rows.length), rows.length, 'inventory');
   observeSentinel('inv-scroll-sentinel', () => { ui.invPage++; renderInventoryTab(true); });
   updateFilterDot('inventory');
