@@ -4816,6 +4816,8 @@ function SalesMaterialPage(props) {
     const canMoney=props.canMoney;
     const lastPayment=(props.salesPayments||[]).filter(p=>p["Sales No"]===salesNo).slice(-1)[0];
     const actions=[];
+    const isExpanded = expandedSale===salesNo;
+    actions.push(actionButton(isExpanded?"Tutup rincian HPP / harga jual":"Lihat rincian HPP / harga jual",isExpanded?"chevron-up":"list",()=>setExpandedSale(isExpanded?"":salesNo),"#64748b"));
     if(status==="DRAFT"){
       if(props.canUpdate&&canMoney) actions.push(actionButton("Konfirmasi dan potong stok","check-circle",()=>confirmSale(salesNo),"#2563eb"));
       if(props.canDelete) actions.push(actionButton("Batalkan draft","trash-2",()=>cancelSale(salesNo),"#c24141"));
