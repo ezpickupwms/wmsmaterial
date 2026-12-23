@@ -211,3 +211,38 @@ Target optimasi ditetapkan setelah baseline runtime tercatat. Tidak akan mengara
 - Compare dashboard and inventory render timings on the same device and dataset before/after.
 - Confirm values after inventory/transaction refresh and a local date rollover.
 - P1 is not a claim of a measured speed-up until browser timings are collected.
+
+
+## 9. P2 implementation log — static resource loading (no module splitting)
+
+**Branch:** `perf/p2-static-loading`  
+**Status:** source change and syntax checks completed; browser/network waterfall validation remains pending.
+
+### Explicit scope
+- No JavaScript modules were split or reorganized.
+- `index.html` remains the single main application file.
+- Existing `reporting.js` remains in its current position and load sequence.
+- No `async`/`defer` was added to the critical classic scripts because the inline application code calls Lucide and Chart.js globals immediately after those script tags.
+
+### Changes implemented
+1. Add early `preconnect` and `dns-prefetch` hints for `unpkg.com` and `cdn.jsdelivr.net`.
+2. Add preload hints for Lucide and Chart.js so the browser can start fetching the scripts before parsing reaches their script tags.
+3. Pin Lucide to `1.95.0` and Chart.js to `4.6.3`, matching the package versions resolved by the existing unpinned CDN aliases at the time this change was prepared.
+4. Add matching `crossorigin="anonymous"` to preload and script tags so the browser can reuse the preload response.
+5. Keep Google Fonts configuration and its existing `display=swap` behavior unchanged.
+
+### P2 verification completed
+- Inline JavaScript syntax check: passed.
+- Existing classic script order (Lucide → Chart.js → main inline script): preserved.
+- No `async` or `defer` added to the critical library scripts.
+- Preload URL and script URL match exactly for each library.
+- No `@latest` aliases remain for Lucide or Chart.js.
+
+### Remaining validation
+- Confirm the CDN requests are served successfully in the target browser.
+- Confirm the preload responses are reused by the matching script requests (no duplicate transfer).
+- Compare Network waterfall / first dashboard paint before and after using the same browser/device/network.
+- Regression test icons, dashboard charts, reports, export, and the session restore flow.
+
+### Scope boundary
+P2 deliberately improves resource discovery and version stability only. It does **not** split modules, reduce the total application source size, or change backend data read volume. Those are separate decisions and are not part of this P2 change.
