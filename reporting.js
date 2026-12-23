@@ -883,8 +883,8 @@
 
       slide = pptx.addSlide(); pptHeader(slide, "Executive Summary", sub, pptx);
       var items = [
-        ["Inbound Qty", fmt(move.inboundQty)], ["Outbound Qty", fmt(move.outboundQty)],
-        ["Paket Packing", fmt(m.totalPackages)], ["Produktivitas Admin Print", fmt(m.productivityPackages) + " pkt"]
+        ["Inbound Qty", fmt(move.inboundQty)], ["OUT Operasional", fmt(move.operationalOutboundQty)],
+        ["OUT Penjualan", fmt(move.salesOutboundQty)], ["Paket Packing", fmt(m.totalPackages)]
       ];
       items.forEach(function (x, i) { pptCard(slide, 0.65 + (i % 2) * 6.1, 1.4 + Math.floor(i / 2) * 1.35, 5.75, x[0], x[1], pptx); });
       addSlideText(slide, "Perbandingan dengan " + r.previousStartDate + " s.d. " + r.previousEndDate, 0.75, 4.4, 11.8, 0.25, { fontSize: 11, bold: true });
@@ -910,6 +910,24 @@
       }
       addSlideText(slide, "Kategori packing terbanyak", 0.8, 4.7, 5, 0.3, { fontSize: 13, bold: true });
       r.topCategories.slice(0, 5).forEach(function (x, i) { addSlideText(slide, x.category + " — " + fmt(x.packages) + " paket", 0.85, 5.1 + i * 0.32, 6.2, 0.22, { fontSize: 9 }); });
+
+      if (r.visibility.sales) {
+        slide = pptx.addSlide(); pptHeader(slide, "Penjualan Material", sub, pptx);
+        pptCard(slide, 0.65, 1.35, 3.85, "Invoice Confirmed", fmt(r.salesSummary.invoiceCount), pptx);
+        pptCard(slide, 4.75, 1.35, 3.85, "Qty Terjual", fmt(r.salesSummary.qtySold), pptx);
+        if (r.visibility.financial) {
+          pptCard(slide, 8.85, 1.35, 3.85, "Omzet Penjualan", money(r.salesSummary.revenueRp), pptx);
+          pptCard(slide, 0.65, 2.75, 3.85, "Sudah Dibayar", money(r.salesSummary.paidRp), pptx);
+          pptCard(slide, 4.75, 2.75, 3.85, "Sisa Tagihan", money(r.salesSummary.balanceRp), pptx);
+        }
+        addSlideText(slide, "Buyer teratas", 0.75, 4.2, 5, .25, { fontSize: 12, bold: true });
+        r.salesByBuyer.slice(0, 6).forEach(function (x, i) {
+          var textLine = x.buyerName + " — " + fmt(x.invoiceCount) + " invoice — " + fmt(x.qtySold) + " qty";
+          if (r.visibility.financial) textLine += " — " + money(x.revenueRp);
+          addSlideText(slide, textLine, 0.8, 4.6 + i * .34, 11.8, .22, { fontSize: 9 });
+        });
+        addSlideText(slide, "Penjualan yang dibatalkan dan masih draft tidak masuk ke omzet maupun qty penjualan.", 0.8, 6.85, 11.8, .2, { fontSize: 8, color: "64748B", italic: true });
+      }
 
       slide = pptx.addSlide(); pptHeader(slide, "Performa Antar Gudang", sub, pptx);
       var wlist = r.warehousePerformance.slice(0, 8);
