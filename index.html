@@ -288,6 +288,10 @@ header{box-shadow:none;border-bottom:1px solid rgba(0,0,0,.16)}
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased h-screen overflow-hidden flex flex-col">
 
+<div id="dev-preview-banner" role="status" aria-live="polite" style="display:none;position:fixed;top:0;left:0;right:0;z-index:10001;background:#7f1d1d;color:#fff;padding:7px 12px;text-align:center;font:700 11px/1.45 Inter,Arial,sans-serif;letter-spacing:.02em">
+  DEV PREVIEW · READ ONLY · Data dibaca dari backend live. Aksi simpan, ubah, hapus, dan konfirmasi dinonaktifkan.
+</div>
+
 <div id="toast-container" class="fixed top-4 right-4 z-[300] flex flex-col items-end"></div>
 
 <!-- Modal Confirm (dialog konfirmasi generik, dipakai di seluruh halaman) -->
@@ -2669,7 +2673,21 @@ function printCurrentTab(){ window.print(); }
 // ════════════════════════════════════════════════════════════════
 // BAGIAN: LAPISAN API: KOMUNIKASI KE BACKEND (Apps Script Web App)
 // ════════════════════════════════════════════════════════════════
+const IS_GITHUB_PAGES_DEV_PREVIEW =
+  location.hostname === 'ezpickupwms.github.io' &&
+  location.pathname.startsWith('/wmsmaterial/');
+
+if (IS_GITHUB_PAGES_DEV_PREVIEW) {
+  const previewBanner = document.getElementById('dev-preview-banner');
+  if (previewBanner) previewBanner.style.display = 'block';
+}
+
 async function apiPost(payload, isRetry){
+  if (IS_GITHUB_PAGES_DEV_PREVIEW && (!payload || payload.action !== 'LOGIN')) {
+    const message = 'Mode DEV Preview hanya-baca. Aksi perubahan data dinonaktifkan agar stok dan transaksi production tetap aman.';
+    showToast(message, 'info');
+    return { success:false, message:message, previewReadOnly:true };
+  }
   try {
     const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({}, payload, { token: authToken })) });
     const data = await res.json();
